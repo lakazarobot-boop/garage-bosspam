@@ -11,6 +11,7 @@ use App\Models\Client;
 use App\Notifications\Client\AccesClient;
 use App\Support\Journal;
 use App\Support\MessageAcces;
+use App\Support\Porte;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -140,7 +141,7 @@ class ClientController extends Controller
             try {
                 $client->notify(new AccesClient($code));
             } catch (Throwable $erreur) {
-                Log::error('Courriel d\'accès non parti', ['client' => $client->ref, 'erreur' => $erreur->getMessage()]);
+                Log::error('Courriel d\'accès non parti', ['client' => $client->ref, 'erreur' => Porte::sansCourriel($erreur->getMessage())]);
             }
         });
 
@@ -184,6 +185,8 @@ class ClientController extends Controller
         $client->noterActivite();
         Journal::consigner($request->user('garage'), ActionJournal::ClientReactive, $client);
 
-        return redirect()->route('garage.clients.show', $client)->with('statut', 'Compte réactivé.');
+        return redirect()->route('garage.clients.show', $client)->with('statut', $client->estInvite()
+            ? 'Compte réactivé. Son code d\'origine fonctionne de nouveau : régénérez-le si vous aviez désactivé le compte parce que le code avait circulé.'
+            : 'Compte réactivé.');
     }
 }

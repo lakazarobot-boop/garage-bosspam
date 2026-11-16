@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Porte;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\Auth\CanResetPassword;
 use Illuminate\Http\RedirectResponse;
@@ -53,7 +54,7 @@ abstract class MotDePasseOublieController extends Controller
             try {
                 Password::broker($broker)->sendResetLink($identifiants);
             } catch (Throwable $erreur) {
-                Log::error('Lien de mot de passe non parti', ['broker' => $broker, 'erreur' => $erreur->getMessage()]);
+                Log::error('Lien de mot de passe non parti', ['broker' => $broker, 'erreur' => Porte::sansCourriel($erreur->getMessage())]);
             }
         });
 

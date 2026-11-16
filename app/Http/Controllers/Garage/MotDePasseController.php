@@ -18,7 +18,9 @@ class MotDePasseController extends MotDePasseOublieController
 
     protected function conditions(): array
     {
-        return ['is_active' => true];
+        // Un employé invité qui n'a jamais rejoint passe par son invitation (7 jours), jamais par ici :
+        // sinon le délai de l'invitation ne bornerait rien (revue Pat, 2026-11-16).
+        return ['is_active' => true, 'joined_at' => fn ($requete) => $requete->whereNotNull('joined_at')];
     }
 
     protected function routes(): array
@@ -38,10 +40,6 @@ class MotDePasseController extends MotDePasseOublieController
     protected function apresReinitialisation(CanResetPassword $compte): void
     {
         /** @var User $compte */
-        if (! $compte->aRejoint()) {
-            $compte->forceFill(['joined_at' => now()])->save(); // un employé invité qui passe par ici a rejoint
-        }
-
         Journal::consigner($compte, ActionJournal::PersonnelMotDePasseReinitialise, $compte);
     }
 }

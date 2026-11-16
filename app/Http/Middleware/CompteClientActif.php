@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\StatutClient;
+use App\Support\Porte;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,9 +20,7 @@ class CompteClientActif
         $client = Auth::guard('client')->user();
 
         if ($client && $client->status !== StatutClient::Actif) {
-            Auth::guard('client')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            Porte::deconnecter($request, 'client');
 
             return redirect()->route('client.connexion')
                 ->with('erreur', 'Votre accès à l\'espace client est suspendu. Appelez le garage au '.config('garage.telephone').'.');

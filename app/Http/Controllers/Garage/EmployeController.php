@@ -9,8 +9,10 @@ use App\Http\Requests\Garage\EmployeRequest;
 use App\Models\User;
 use App\Notifications\Garage\InvitationEmploye;
 use App\Support\Journal;
+use App\Support\Porte;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -76,8 +78,10 @@ class EmployeController extends Controller
     {
         $this->refuserSiProprietaire($employe);
 
+        $ancienCourriel = $employe->email;
         $employe->fill($request->safe()->only(['name', 'email', 'receives_emails']));
         $champs = array_map(fn ($c) => EmployeRequest::LIBELLES[$c] ?? $c, array_keys($employe->getDirty()));
+        $courrielChange = $employe->isDirty('email');
         $employe->save();
 
         [$ajoutes, $retires] = $employe->synchroniserDroits($request->droitsCoches());
@@ -88,6 +92,21 @@ class EmployeController extends Controller
                 'droits_ajoutes' => $ajoutes,
                 'droits_retires' => $retires,
             ]));
+        }
+
+        // Le jeton d'invitation est rangé sous l'ancien courriel : il ne servirait plus. On le jette et,
+        // si l'employé n'a pas encore rejoint, on lui envoie une invitation à la bonne adresse (revue Pat).
+        if ($courrielChange) {
+            DB::table('user_invitation_tokens')->where('email', $ancienCourriel)->delete();
+
+            if ($employe->is_active && ! $employe->aRejoint()) {
+                $employe->forceFill(['invited_at' => now()])->save();
+                Journal::consigner($request->user('garage'), ActionJournal::EmployeInvitationRenvoyee, $employe);
+                $this->envoyerInvitation($employe, $request->user('garage'));
+
+                return redirect()->route('garage.employes')
+                    ->with('statut', 'Compte de '.$employe->name.' enregistré. Nouvelle invitation envoyée à '.$employe->email.'.');
+            }
         }
 
         return redirect()->route('garage.employes')->with('statut', 'Compte de '.$employe->name.' enregistré.');
@@ -143,7 +162,7 @@ class EmployeController extends Controller
             try {
                 $employe->notify(new InvitationEmploye($jeton, $nomInvitant));
             } catch (Throwable $erreur) {
-                Log::error('Invitation d\'employé non partie', ['employe' => $employe->ref, 'erreur' => $erreur->getMessage()]);
+                Log::error('Invitation d\'employé non partie', ['employe' => $employe->ref, 'erreur' => Porte::sansCourriel($erreur->getMessage())]);
             }
         });
     }

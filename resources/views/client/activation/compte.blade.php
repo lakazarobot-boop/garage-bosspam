@@ -1,5 +1,5 @@
 <x-layouts.public titre="Activer mon compte">
-    <x-carte-formulaire icone="user-check" titre="Bonjour {{ $client->first_name }} !" sous-titre="Votre code est bon. Il reste à confirmer votre courriel et à choisir votre mot de passe." :large="true">
+    <x-carte-formulaire icone="user-check" :titre="'Bonjour '.$client->first_name.' !'" sous-titre="Votre code est bon. Il reste à confirmer votre courriel et à choisir votre mot de passe." :large="true">
         <ol class="flex items-center justify-center gap-2 text-sm font-semibold" aria-label="Étapes">
             <li class="flex items-center gap-2 text-confirme"><span class="flex size-7 items-center justify-center rounded-full bg-confirme-fond"><x-icone nom="check" class="size-4" /></span> Code</li>
             <li aria-hidden="true" class="h-px w-6 bg-bordure-champ"></li>

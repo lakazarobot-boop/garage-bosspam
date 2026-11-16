@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +25,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->definirLesDroits();
+
+        // Hors poste local, toute adresse produite par l'application (courriels compris) part d'APP_URL,
+        // jamais de l'en-tête Host de la requête (revue Pat, 2026-11-16).
+        if (! $this->app->isLocal()) {
+            URL::forceRootUrl(config('app.url'));
+            URL::forceScheme((string) parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https');
+        }
 
         // Alias courts dans les colonnes polymorphes (journal, avis) : jamais un nom de classe en base.
         // Mots de passe : 10 caractères au moins (modélisation § 4.4), pour le personnel comme pour les clients.

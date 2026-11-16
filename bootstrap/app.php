@@ -14,6 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Liens des courriels (mot de passe oublié, invitation) : seul le nom de domaine d'APP_URL est accepté,
+        // sinon un en-tête Host forgé fabriquerait des liens vers le site d'un attaquant (revue Pat, 2026-11-16).
+        $middleware->trustHosts();
+
         $middleware->alias([
             'garage.actif' => CompteGarageActif::class,
             'client.actif' => CompteClientActif::class,

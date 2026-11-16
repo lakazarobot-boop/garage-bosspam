@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Garage;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\ConnexionRequest;
+use App\Support\Porte;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,14 +25,12 @@ class ConnexionController extends Controller
         $utilisateur = Auth::guard('garage')->user();
         $utilisateur->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->intended(route('garage.tableau-de-bord'));
+        return Porte::redirigerApresConnexion($request, 'garage', route('garage.tableau-de-bord'));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::guard('garage')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Porte::deconnecter($request, 'garage');
 
         return redirect()->route('garage.connexion')->with('statut', 'Vous êtes déconnecté.');
     }

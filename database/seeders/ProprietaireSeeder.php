@@ -22,7 +22,7 @@ class ProprietaireSeeder extends Seeder
             throw new RuntimeException('OWNER_EMAIL et OWNER_PASSWORD (12 caractères au moins) doivent être définis dans .env.');
         }
 
-        User::updateOrCreate(
+        $proprietaire = User::updateOrCreate(
             ['email' => strtolower($courriel)],
             [
                 'name' => env('OWNER_NAME', 'Propriétaire'),
@@ -31,6 +31,11 @@ class ProprietaireSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        // Il a choisi son mot de passe (.env) : il a « rejoint », il n'attend pas d'invitation.
+        if (! $proprietaire->joined_at) {
+            $proprietaire->forceFill(['joined_at' => now()])->save();
+        }
 
         $this->command?->info("Propriétaire prêt : {$courriel} (mot de passe : voir OWNER_PASSWORD dans .env).");
     }

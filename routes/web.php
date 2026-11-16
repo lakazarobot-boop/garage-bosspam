@@ -57,7 +57,8 @@ Route::middleware('guest:client')->group(function () {
         ->middleware('throttle:formulaires-sensibles')->name('client.mot-de-passe.enregistrer');
 });
 
-Route::middleware(['auth:client', 'client.actif'])->group(function () {
+// auth.session : changer son mot de passe ferme les autres sessions ouvertes (revue Pat, 2026-11-16).
+Route::middleware(['auth:client', 'client.actif', 'auth.session'])->group(function () {
     Route::view('/mon-espace', 'client.espace')->name('client.espace');
     Route::post('/deconnexion', [ConnexionClient::class, 'destroy'])->name('client.deconnexion');
 });
@@ -87,7 +88,7 @@ Route::prefix('garage')->name('garage.')->group(function () {
             ->middleware('throttle:formulaires-sensibles')->name('invitation.accepter');
     });
 
-    Route::middleware(['auth:garage', 'garage.actif'])->group(function () {
+    Route::middleware(['auth:garage', 'garage.actif', 'auth.session'])->group(function () {
         Route::post('/deconnexion', [ConnexionController::class, 'destroy'])->name('deconnexion');
 
         Route::get('/', TableauDeBordController::class)->name('tableau-de-bord');

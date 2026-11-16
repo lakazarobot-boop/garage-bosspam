@@ -33,6 +33,10 @@ class EmployeDemoSeeder extends Seeder
             ],
         );
 
+        if (! $employe->joined_at) {
+            $employe->forceFill(['joined_at' => now()])->save();
+        }
+
         $employe->droits()->delete();
         $employe->accorderDroits([Permission::RendezVous, Permission::Calendrier]);
 
