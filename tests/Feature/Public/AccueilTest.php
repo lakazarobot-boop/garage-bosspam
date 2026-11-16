@@ -1,0 +1,38 @@
+<?php
+
+namespace Tests\Feature\Public;
+
+use Tests\TestCase;
+
+class AccueilTest extends TestCase
+{
+    public function test_l_accueil_affiche_ses_sections_et_mene_aux_bonnes_pages(): void
+    {
+        $reponse = $this->get('/');
+
+        $reponse->assertOk()
+            ->assertSee('Mécanique automobile', false)
+            ->assertSee('Pourquoi choisir', false)
+            ->assertSee('Estimation intelligente', false)
+            ->assertSee('J\'ai reçu mon code', false)
+            ->assertSee(route('demande'), false)
+            ->assertSee(route('client.activer'), false)
+            ->assertSee(route('client.connexion'), false)
+            ->assertSee('lang="fr-CA"', false);
+    }
+
+    public function test_l_accueil_n_utilise_aucune_police_d_un_tiers(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertDontSee('fonts.googleapis.com', false)
+            ->assertDontSee('fonts.bunny.net', false);
+    }
+
+    public function test_chaque_lien_de_l_accueil_mene_a_une_page_existante(): void
+    {
+        foreach (['/demande', '/activer', '/connexion', '/confidentialite'] as $chemin) {
+            $this->get($chemin)->assertOk()->assertSee('En construction', false);
+        }
+    }
+}

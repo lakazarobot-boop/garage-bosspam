@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CompteGarageActif;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +13,23 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'garage.actif' => CompteGarageActif::class,
+        ]);
+
+        // Deux portes : un visiteur non connecté est renvoyé vers la bonne page de connexion.
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->is('garage', 'garage/*')
+                ? route('garage.connexion')
+                : route('client.connexion'),
+        );
+
+        // Une personne déjà connectée qui revient sur une page de connexion va vers son espace.
+        $middleware->redirectUsersTo(
+            fn (Request $request) => $request->is('garage', 'garage/*')
+                ? route('garage.tableau-de-bord')
+                : route('client.espace'),
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

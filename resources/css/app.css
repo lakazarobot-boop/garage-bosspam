@@ -1,9 +1,129 @@
+/*
+| Thème clair de Garage Boss PAM.
+| Source : voûte, « 🎨 Thème clair — palette et lisibilité v1 (2026-11-16) ». Chaque couleur de texte
+| y a son contraste mesuré (WCAG 2.1 AA). La palette par défaut de Tailwind est DÉSACTIVÉE : seules
+| ces couleurs existent, pour qu'aucune page ne puisse employer un gris ou un bleu illisible.
+*/
+
 @import 'tailwindcss';
+@import '@fontsource-variable/nunito-sans/wght.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-*: initial;
+
+    --color-white: #ffffff;
+
+    /* Fonds */
+    --color-fond: #faf8f5;
+    --color-carte: #ffffff;
+    --color-section: #f1f6fb;
+    --color-pastille: #e3f1fb;
+    --color-sombre: #14202e;
+    --color-logo-fond: #000000;
+
+    /* Textes : 14,55:1 · 7,25:1 · 5,54:1 sur le fond */
+    --color-texte: #1c2533;
+    --color-texte-2: #475467;
+    --color-texte-3: #5b6577;
+
+    /* Marque : marque 6,56:1 sur le fond, blanc sur marque 6,96:1 ; accent = grand texte seulement ; néon = décoration */
+    --color-marque: #0a5d96;
+    --color-marque-fonce: #084a78;
+    --color-accent: #1386c4;
+    --color-neon: #00bfff;
+
+    /* Interface */
+    --color-bordure-champ: #8590a2;
+    --color-separateur: #e4e7ec;
+    --color-erreur: #b42318;
+    --color-erreur-fond: #fde4e4;
+    --color-succes: #157a3c;
+    --color-succes-fond: #dcf5e3;
+
+    /* Statuts des rendez-vous : texte foncé sur fond teinté (7,4 à 9,2:1) */
+    --color-confirme: #14532d;
+    --color-confirme-fond: #dcf5e3;
+    --color-attente: #7a3e00;
+    --color-attente-fond: #fdf0d5;
+    --color-proposition: #0a4f80;
+    --color-proposition-fond: #e3f1fb;
+    --color-refuse: #8f1d1d;
+    --color-refuse-fond: #fde4e4;
+    --color-termine: #344054;
+    --color-termine-fond: #eef0f3;
+
+    /* Pied de page sombre : 13,63:1 et 8,94:1 */
+    --color-pied-texte: #e6eaf0;
+    --color-pied-lien: #7cc8f2;
+
+    /* Typographie : Nunito Sans servie par le site (pas de Google Fonts, Loi 25) */
+    --font-sans: 'Nunito Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Aucun texte sous 14 px : la taille « xs » n'existe pas */
+    --text-xs: initial;
+    --text-base: 1.0625rem;
+    --text-base--line-height: 1.6;
+
+    --shadow-douce: 0 1px 2px rgb(28 37 51 / 0.06), 0 6px 20px rgb(28 37 51 / 0.07);
+    --shadow-levee: 0 2px 4px rgb(28 37 51 / 0.08), 0 12px 32px rgb(28 37 51 / 0.1);
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-fond);
+        color: var(--color-texte);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3 {
+        line-height: 1.15;
+        text-wrap: balance;
+        hyphens: manual;
+    }
+
+    /* Champs : 16 px au moins, sinon l'iPhone zoome à la saisie */
+    input,
+    select,
+    textarea {
+        font-size: max(1rem, 16px);
+    }
+
+    /* Anneau de focus visible sur tout élément cliquable (6,96:1) */
+    :focus-visible {
+        outline: 2px solid var(--color-marque);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background-color: var(--color-pastille);
+        color: var(--color-texte);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
 }
