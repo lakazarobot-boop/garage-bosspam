@@ -52,6 +52,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+
+        // Invitation d'un employé (cahier M11) : table à part, 7 jours, ne vaut pas « mot de passe oublié ».
+        'invitations' => [
+            'provider' => 'users',
+            'table' => 'user_invitation_tokens',
+            'expire' => 60 * 24 * 7,
+            'throttle' => 0,
+        ],
     ],
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),

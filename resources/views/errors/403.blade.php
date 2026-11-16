@@ -1,0 +1,1 @@
+@include('errors.page', ['code' => 403, 'titre' => 'Accès refusé', 'texte' => 'Vous n\'avez pas le droit d\'ouvrir cette page. Si vous êtes employé du garage, demandez au propriétaire de cocher le droit correspondant.'])

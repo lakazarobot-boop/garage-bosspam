@@ -19,11 +19,38 @@ const env = Object.fromEntries(readFileSync(join(racine, '.env'), 'utf8').split(
 const base = process.argv[2] || 'http://127.0.0.1:8020';
 
 const parcours = [
-    { compte: null, pages: ['/', '/demande', '/activer', '/connexion', '/confidentialite', '/garage/connexion'] },
-    { compte: { email: env.OWNER_EMAIL, motDePasse: env.OWNER_PASSWORD }, pages: ['/garage', '/garage/clients', '/garage/parametres'] },
-    { compte: { email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage'] },
+    { compte: null, pages: ['/', '/demande', '/activer', '/connexion', '/mot-de-passe-oublie', '/confidentialite', '/garage/connexion', '/garage/mot-de-passe-oublie', '/page-qui-n-existe-pas'] },
+    { compte: { porte: 'garage', email: env.OWNER_EMAIL, motDePasse: env.OWNER_PASSWORD },
+      pages: ['/garage', '/garage/clients', '/garage/clients/nouveau', 'FICHE_INVITE', 'FICHE_ACTIF', 'FICHE_IMPRIMABLE', '/garage/employes', '/garage/employes/nouveau', 'EMPLOYE_MODIFIER', '/garage/journal', '/garage/parametres'] },
+    { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients'] },
+    { compte: { porte: 'client', email: 'client.demo@garagebosspam.test', motDePasse: env.CLIENT_DEMO_PASSWORD }, pages: ['/mon-espace'] },
+    { compte: null, pages: ['ACTIVATION_ETAPE_2'] },
 ];
 const ecrans = [{ nom: 'ordinateur', width: 1280, height: 900 }, { nom: 'téléphone', width: 375, height: 812 }];
+
+
+// Pages dont l'adresse dépend des données : on la lit dans la page qui y mène.
+let codeDemo = null;
+async function lienDe(page, liste, selecteur) {
+    await page.goto(base + liste, { waitUntil: 'networkidle' });
+    return page.evaluate((s) => document.querySelector(s)?.getAttribute('href')?.replace(location.origin, '') ?? null, selecteur);
+}
+async function resoudre(page, etiquette) {
+    switch (etiquette) {
+        case 'FICHE_INVITE': return lienDe(page, '/garage/clients?statut=invite', 'main ul a[href*="/garage/clients/CL-"]');
+        case 'FICHE_ACTIF': return lienDe(page, '/garage/clients?statut=actif', 'main ul a[href*="/garage/clients/CL-"]');
+        case 'FICHE_IMPRIMABLE': {
+            const fiche = await lienDe(page, '/garage/clients?statut=invite', 'main ul a[href*="/garage/clients/CL-"]');
+            if (!fiche) return null;
+            await page.goto(base + fiche, { waitUntil: 'networkidle' });
+            codeDemo = await page.evaluate(() => document.querySelector('p.font-mono')?.textContent.trim() ?? null);
+            return fiche + '/fiche-acces';
+        }
+        case 'EMPLOYE_MODIFIER': return lienDe(page, '/garage/employes', 'a[href*="/garage/employes/EMP-"]');
+        case 'ACTIVATION_ETAPE_2': return codeDemo ? 'ACTIVATION' : null;
+        default: return etiquette;
+    }
+}
 
 const navigateur = await playwright.chromium.launch();
 let total = 0;
@@ -32,23 +59,33 @@ for (const ecran of ecrans) {
         const contexte = await navigateur.newContext({ viewport: { width: ecran.width, height: ecran.height }, locale: 'fr-CA' });
         const page = await contexte.newPage();
         if (compte) {
-            await page.goto(base + '/garage/connexion');
+            const garage = compte.porte === 'garage';
+            await page.goto(base + (garage ? '/garage/connexion' : '/connexion'));
             await page.fill('#champ-email', compte.email);
             await page.fill('#champ-password', compte.motDePasse);
-            await Promise.all([page.waitForURL(/\/garage$/), page.click('button[type=submit]')]);
+            await Promise.all([page.waitForURL(garage ? /\/garage$/ : /\/mon-espace$/), page.click('form button[type=submit]')]);
         }
-        for (const chemin of pages) {
-            const reponse = await page.goto(base + chemin, { waitUntil: 'networkidle' });
+        for (const etiquette of pages) {
+            const chemin = await resoudre(page, etiquette);
+            if (!chemin) { console.log(`⚠️  [${ecran.nom}] ${etiquette} : page introuvable, contrôle sauté`); continue; }
+            if (chemin === 'ACTIVATION') {
+                // Étape 2 de l'activation, atteinte avec le code d'un client fictif lu sur sa fiche (le code n'est pas consommé).
+                await page.goto(base + '/activer');
+                await page.fill('#champ-code', codeDemo);
+                await Promise.all([page.waitForURL(/\/activer\/compte$/), page.click('form button[type=submit]')]);
+            }
+            const reponse = chemin === 'ACTIVATION' ? { status: () => 200 } : await page.goto(base + chemin, { waitUntil: 'networkidle' });
             await page.addScriptTag({ content: axe });
             const resultat = await page.evaluate(async () => await window.axe.run(document, {
                 runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
             }));
             const debordement = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
             const qui = compte ? compte.email.split('@')[0] : 'visiteur';
+            const affiche = chemin === 'ACTIVATION' ? '/activer/compte' : chemin;
             const violations = resultat.violations;
             total += violations.length + (debordement ? 1 : 0);
             const etat = violations.length || debordement ? '❌' : '✅';
-            console.log(`${etat} [${ecran.nom}] ${qui} ${chemin} (HTTP ${reponse.status()}) — ${violations.length} violation(s)${debordement ? ', DÉBORDEMENT HORIZONTAL' : ''}, ${resultat.passes.length} règles respectées`);
+            console.log(`${etat} [${ecran.nom}] ${qui} ${affiche} (HTTP ${reponse.status()}) — ${violations.length} violation(s)${debordement ? ', DÉBORDEMENT HORIZONTAL' : ''}, ${resultat.passes.length} règles respectées`);
             for (const v of violations) {
                 console.log(`   · ${v.id} (${v.impact}) : ${v.help}`);
                 for (const n of v.nodes.slice(0, 3)) console.log(`       ${n.target.join(' ')} — ${n.failureSummary.split('\n').slice(1, 2).join(' ').trim()}`);

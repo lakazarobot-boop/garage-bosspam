@@ -9,11 +9,7 @@
                 <p class="text-texte-2">Réservé au propriétaire et aux employés du garage.</p>
             </div>
 
-            @if (session('statut'))
-                <p role="status" class="flex items-start gap-2 rounded-xl bg-succes-fond px-4 py-3 font-semibold text-confirme">
-                    <x-icone nom="circle-check" class="mt-0.5" /> {{ session('statut') }}
-                </p>
-            @endif
+            <x-flash />
 
             <form method="POST" action="{{ route('garage.connexion.store') }}" class="space-y-5" novalidate>
                 @csrf
@@ -29,6 +25,8 @@
                     <x-icone nom="log-in" /> Se connecter
                 </x-bouton>
             </form>
+
+            <p class="text-center"><a href="{{ route('garage.mot-de-passe.demande') }}" class="inline-flex min-h-11 items-center font-semibold text-marque underline underline-offset-4">Mot de passe oublié ?</a></p>
 
             <p class="text-center text-sm text-texte-3">
                 Vous êtes client du garage ? <a href="{{ route('client.connexion') }}" class="font-semibold text-marque underline underline-offset-4">Accédez à votre espace</a>

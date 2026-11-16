@@ -10,7 +10,6 @@
             ['route', 'La route du jour', 'Vos rendez-vous d\'aujourd\'hui dans l\'ordre, avec l\'adresse et l\'itinéraire.', 4],
             ['inbox', 'À traiter', 'Demandes de visiteurs, rendez-vous en attente, modifications des clients.', 4],
             ['calendar-days', 'Cette semaine', 'Le résumé de votre semaine et les créneaux libres.', 5],
-            ['key-round', 'Codes non utilisés', 'Les clients qui n\'ont pas encore activé leur compte.', 1],
         ] as [$icone, $titre, $texte, $etape])
             <article class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
                 <div class="flex items-center gap-3">
@@ -22,6 +21,39 @@
             </article>
         @endforeach
     </div>
+
+    @if ($codes !== null)
+        <section class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-labelledby="titre-codes">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="flex size-11 items-center justify-center rounded-xl bg-pastille text-marque"><x-icone nom="key-round" /></span>
+                    <h2 id="titre-codes" class="text-lg font-bold">Codes non utilisés</h2>
+                </div>
+                <x-bouton variante="secondaire" href="{{ route('garage.clients.create') }}" class="px-4"><x-icone nom="user-plus" /> Nouveau client</x-bouton>
+            </div>
+            @if ($codes['total'] === 0)
+                <p class="text-texte-2">Tous vos clients ont activé leur compte.</p>
+            @else
+                <p class="text-texte-2">
+                    <strong class="text-texte">{{ $codes['total'] }}</strong> {{ $codes['total'] > 1 ? 'clients n\'ont' : 'client n\'a' }} pas encore activé {{ $codes['total'] > 1 ? 'leur' : 'son' }} compte{{ $codes['a_relancer'] > 0 ? ',' : '.' }}
+                    @if ($codes['a_relancer'] > 0)
+                        dont <strong class="text-refuse">{{ $codes['a_relancer'] }} depuis plus de {{ \App\Models\Client::JOURS_AVANT_RELANCE }} jours</strong> : pensez à {{ $codes['a_relancer'] > 1 ? 'les' : 'le' }} relancer.
+                    @endif
+                </p>
+                <ul class="divide-y divide-separateur rounded-xl border border-separateur">
+                    @foreach ($codes['plus_anciens'] as $client)
+                        <li>
+                            <a href="{{ route('garage.clients.show', $client) }}" class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-section">
+                                <span class="font-semibold text-marque">{{ $client->nomComplet() }}</span>
+                                <span class="text-sm {{ $client->codeARelancer() ? 'font-bold text-refuse' : 'text-texte-3' }}">code créé le {{ \App\Support\Format::dateCourte($client->access_code_generated_at) }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+                <p><a href="{{ route('garage.clients', ['statut' => 'invite']) }}" class="inline-flex min-h-11 items-center gap-1 font-semibold text-marque underline underline-offset-4">Voir tous les comptes en attente <x-icone nom="chevron-right" class="size-4" /></a></p>
+            @endif
+        </section>
+    @endif
 
     <section class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-labelledby="titre-droits">
         <div class="flex items-center gap-3">

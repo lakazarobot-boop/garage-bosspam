@@ -26,6 +26,7 @@ class UserFactory extends Factory
             'role' => Role::Employe,
             'is_active' => true,
             'receives_emails' => true,
+            'joined_at' => now(),
             'remember_token' => Str::random(10),
         ];
     }
@@ -33,6 +34,12 @@ class UserFactory extends Factory
     public function proprietaire(): static
     {
         return $this->state(fn () => ['role' => Role::Proprietaire]);
+    }
+
+    /** Invité par le propriétaire, n'a pas encore choisi son mot de passe. */
+    public function invite(): static
+    {
+        return $this->state(fn () => ['invited_at' => now(), 'joined_at' => null]);
     }
 
     public function inactif(): static

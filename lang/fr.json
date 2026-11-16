@@ -1,0 +1,15 @@
+{
+    "Hello!": "Bonjour,",
+    "Whoops!": "Oups !",
+    "Regards,": "À bientôt,",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Si le bouton « :actionText » ne fonctionne pas, copiez l'adresse ci-dessous dans votre navigateur :",
+    "All rights reserved.": "Tous droits réservés.",
+    "Forbidden": "Accès refusé",
+    "Not Found": "Page introuvable",
+    "Page Expired": "Page expirée",
+    "Too Many Requests": "Trop de tentatives",
+    "Server Error": "Erreur du serveur",
+    "Service Unavailable": "Service indisponible",
+    "Unauthorized": "Non autorisé",
+    "This password reset link will expire in :count minutes.": "Ce lien n'est valide que :count minutes."
+}

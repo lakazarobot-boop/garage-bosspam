@@ -3,9 +3,16 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\Client;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,6 +24,21 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->definirLesDroits();
+
+        // Alias courts dans les colonnes polymorphes (journal, avis) : jamais un nom de classe en base.
+        // Mots de passe : 10 caractères au moins (modélisation § 4.4), pour le personnel comme pour les clients.
+        Password::defaults(fn () => Password::min(10));
+
+        // Formulaires qui envoient un courriel ou testent un jeton : 10 envois par 15 minutes et par adresse IP.
+        RateLimiter::for('formulaires-sensibles', fn (Request $request) => Limit::perMinutes(15, 10)->by($request->ip()));
+
+        Paginator::defaultView('pagination.garage');
+        Paginator::defaultSimpleView('pagination.garage');
+
+        Relation::enforceMorphMap([
+            'client' => Client::class,
+            'user' => User::class,
+        ]);
     }
 
     /**

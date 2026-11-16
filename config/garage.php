@@ -14,4 +14,11 @@ return [
     'telephone_lien' => '+14389356470',
     'courriel' => 'bospam2017@outlook.com',
     'zone' => 'Grand Montréal',
+
+    /*
+    | Version de la politique de confidentialité à laquelle le client consent à l'activation
+    | (Loi 25). ⚠️ La politique n'est pas encore publiée (étape 6) : AUCUNE activation réelle
+    | avant sa publication ; on changera alors cette version.
+    */
+    'politique_version' => env('POLITIQUE_VERSION', 'brouillon-2026-11'),
 ];

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CompteClientActif;
 use App\Http\Middleware\CompteGarageActif;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'garage.actif' => CompteGarageActif::class,
+            'client.actif' => CompteClientActif::class,
         ]);
 
         // Deux portes : un visiteur non connecté est renvoyé vers la bonne page de connexion.

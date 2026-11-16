@@ -31,8 +31,13 @@ class AccueilTest extends TestCase
 
     public function test_chaque_lien_de_l_accueil_mene_a_une_page_existante(): void
     {
-        foreach (['/demande', '/activer', '/connexion', '/confidentialite'] as $chemin) {
+        // Étape 3 et étape 6 : encore « en construction ».
+        foreach (['/demande', '/confidentialite'] as $chemin) {
             $this->get($chemin)->assertOk()->assertSee('En construction', false);
         }
+
+        // Étape 1 : activation et connexion du client sont de vraies pages.
+        $this->get('/activer')->assertOk()->assertSee('Code d&#039;activation', false);
+        $this->get('/connexion')->assertOk()->assertSee('Mot de passe oublié', false);
     }
 }

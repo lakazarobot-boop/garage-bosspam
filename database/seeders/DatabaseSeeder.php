@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
 
         // Jamais en production : comptes et données fictifs pour le local et la démo.
         if (app()->environment(['local', 'demo'])) {
-            $this->call(EmployeDemoSeeder::class);
+            $this->call([EmployeDemoSeeder::class, ClientsDemoSeeder::class]);
         }
     }
 }

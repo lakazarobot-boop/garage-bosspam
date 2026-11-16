@@ -17,6 +17,9 @@ const icones = [
     'layout-dashboard', 'inbox', 'calendar-days', 'calendar-check', 'users', 'settings', 'user-cog',
     'scroll-text', 'log-out', 'menu', 'x', 'construction', 'circle-alert', 'circle-check', 'lock',
     'route', 'badge-check', 'eye', 'eye-off',
+    // Étape 1 : clients, codes, employés, journal
+    'user-plus', 'user-x', 'user-check', 'user-round', 'pencil', 'send', 'copy', 'printer', 'refresh-cw',
+    'arrow-left', 'search', 'check',
 ];
 
 mkdirSync(cible, { recursive: true });

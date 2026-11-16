@@ -68,6 +68,7 @@
 
         <main id="contenu" class="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:py-10">
             <div class="mx-auto max-w-5xl space-y-8">
+                <x-flash />
                 {{ $slot }}
             </div>
         </main>
