@@ -29,7 +29,7 @@
                     <li class="flex items-center gap-2"><x-icone nom="clipboard-list" class="text-marque" /> Professionnel et transparent</li>
                 </ul>
 
-                <div class="flex flex-col gap-3 sm:flex-row">
+                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                     <x-bouton href="{{ route('demande') }}" class="group">
                         Prendre rendez-vous
                         <x-icone nom="chevron-right" class="transition-transform group-hover:translate-x-1" />

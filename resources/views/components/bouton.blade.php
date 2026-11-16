@@ -3,7 +3,7 @@
      inverse = marque sur blanc, pour les bandes de couleur marque ; contour-clair = blanc sur marque. --}}
 @props(['variante' => 'primaire', 'href' => null, 'type' => 'button'])
 @php
-    $classes = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-bold transition-colors '
+    $classes = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-center text-base font-bold whitespace-nowrap transition-colors '
         .match ($variante) {
             'primaire' => 'bg-marque text-white shadow-douce hover:bg-marque-fonce',
             'secondaire' => 'border-2 border-marque bg-carte text-marque hover:bg-pastille',

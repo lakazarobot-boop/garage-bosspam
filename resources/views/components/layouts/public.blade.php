@@ -15,17 +15,18 @@
 
     <header class="sticky top-0 z-40 border-b border-separateur bg-carte/95 backdrop-blur">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-            <a href="{{ route('accueil') }}" class="flex items-center gap-3 rounded-xl" aria-label="{{ config('garage.nom') }}, retour à l'accueil">
-                <x-logo taille="h-9 sm:h-11" />
+            <a href="{{ route('accueil') }}" class="flex shrink-0 items-center gap-3 rounded-xl" aria-label="{{ config('garage.nom') }}, retour à l'accueil">
+                <x-logo taille="h-10 sm:h-12" />
             </a>
             <nav aria-label="Navigation principale" class="flex items-center gap-1 sm:gap-3">
-                <a href="{{ route('client.connexion') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-marque hover:bg-pastille">
+                <a href="{{ route('client.connexion') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold whitespace-nowrap text-marque hover:bg-pastille">
                     <x-icone nom="log-in" />
                     <span>Mon espace</span>
                 </a>
-                <x-bouton href="{{ route('demande') }}" class="hidden sm:inline-flex">
-                    Prendre rendez-vous
-                </x-bouton>
+                {{-- Masqué sur téléphone : le bandeau a déjà ce bouton juste en dessous --}}
+                <div class="hidden sm:block">
+                    <x-bouton href="{{ route('demande') }}">Prendre rendez-vous</x-bouton>
+                </div>
             </nav>
         </div>
     </header>
