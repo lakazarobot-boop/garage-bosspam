@@ -50,7 +50,7 @@
                     <div class="aspect-[3/2] overflow-hidden rounded-3xl shadow-levee">
                         <x-photo nom="hero" :largeur="1600" :hauteur="1067" prioritaire
                                  tailles="(min-width: 1024px) 560px, 100vw"
-                                 alt="Un mécanicien penché sur le moteur d'une voiture garée dans l'entrée d'un duplex montréalais, une fourgonnette de service derrière." />
+                                 alt="Mécanicien vu de dos, penché sous le capot ouvert d'une berline grise garée dans l'entrée d'un duplex montréalais en brique à escalier extérieur en fer forgé, une fourgonnette blanche stationnée derrière, par un matin d'été." />
                     </div>
                     {{-- Panneau opaque : jamais de texte posé directement sur la photo (charte § 7, règle 3) --}}
                     <figcaption class="absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl bg-carte px-4 py-3 shadow-levee sm:left-6">
@@ -162,10 +162,10 @@
             </p>
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach ([
-                    ['huile', 'Changement d\'huile', 'Des mains versent de l\'huile neuve dans un moteur à l\'aide d\'un entonnoir.'],
-                    ['pneus', 'Changement de pneus', 'Des mains gantées serrent les écrous d\'une roue d\'hiver dans une entrée enneigée.'],
-                    ['freins', 'Changement de freins', 'Une roue retirée laisse voir le disque et l\'étrier de frein, entre des mains gantées.'],
-                    ['camion', 'Un atelier sur roues', 'Une fourgonnette blanche ouverte sur des étagères d\'outils bien rangées, dans une rue de Montréal.'],
+                    ['huile', 'Changement d\'huile', 'Mains en gants noirs versant de l\'huile moteur neuve, à l\'aide d\'un entonnoir, dans le moteur propre d\'une voiture au capot ouvert.'],
+                    ['pneus', 'Changement de pneus', 'Mains gantées serrant avec un démonte-pneu les écrous d\'une roue munie d\'un pneu d\'hiver, sur une voiture grise garée dans une entrée enneigée.'],
+                    ['freins', 'Changement de freins', 'Roue retirée laissant voir le disque et l\'étrier de frein d\'une voiture posée sur une chandelle, que des mains en gants de nitrile bleus nettoient à la brosse métallique.'],
+                    ['camion', 'Un atelier sur roues', 'Fourgonnette blanche aux portes arrière ouvertes sur des étagères d\'outils bien rangées, garée dans une rue résidentielle de Montréal bordée de duplex en brique et d\'érables aux couleurs d\'automne.'],
                 ] as [$nom, $titre, $alt])
                     <figure class="overflow-hidden rounded-2xl border border-separateur bg-carte shadow-douce">
                         <div class="aspect-[4/3]">
