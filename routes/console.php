@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Conservation;
 use App\Support\Rappels;
 use App\Support\TransitionRendezVous;
 use Illuminate\Support\Facades\Artisan;
@@ -32,3 +33,18 @@ Artisan::command('vidange:rappels', function () {
 
 Schedule::command('rendez-vous:rappels')->hourly()->withoutOverlapping();
 Schedule::command('vidange:rappels')->dailyAt('10:00')->withoutOverlapping();
+
+// Conservation (cahier § 7.1, modélisation § 2.5) : avis à 35 mois, puis destructions — chaque nuit, journalisées
+// en nombres seulement (table retention_runs, page « Conservation »).
+Artisan::command('confidentialite:aviser', function () {
+    $resultat = Conservation::aviser();
+    $this->info(json_encode($resultat['counts']).($resultat['errors'] ? ' ; erreurs : '.count($resultat['errors']) : ''));
+})->purpose('Avise les clients sans activité depuis 35 mois');
+
+Artisan::command('confidentialite:purger', function () {
+    $resultat = Conservation::purger();
+    $this->info(json_encode($resultat['counts']).($resultat['errors'] ? ' ; erreurs : '.count($resultat['errors']) : ''));
+})->purpose('Détruit ce dont la durée de conservation est passée');
+
+Schedule::command('confidentialite:aviser')->dailyAt('03:30')->withoutOverlapping();
+Schedule::command('confidentialite:purger')->dailyAt('04:00')->withoutOverlapping();

@@ -14,6 +14,7 @@ use App\Http\Controllers\Client\VehiculeController;
 use App\Http\Controllers\Garage\CalendrierController;
 use App\Http\Controllers\Garage\ClientController;
 use App\Http\Controllers\Garage\ConnexionController;
+use App\Http\Controllers\Garage\ConservationController;
 use App\Http\Controllers\Garage\DemandeController as DemandeGarage;
 use App\Http\Controllers\Garage\DonneesClientController as DonneesClientGarage;
 use App\Http\Controllers\Garage\EmployeController;
@@ -172,6 +173,7 @@ Route::prefix('garage')->name('garage.')->group(function () {
         Route::middleware('can:employes')->group(function () {
             Route::get('/clients/{client}/donnees.json', [DonneesClientGarage::class, 'exporter'])->name('clients.donnees');
             Route::delete('/clients/{client}', [DonneesClientGarage::class, 'detruire'])->name('clients.detruire');
+            Route::get('/conservation', [ConservationController::class, 'index'])->name('conservation');
         });
 
         // Employés et droits (cahier M11) — propriétaire seulement

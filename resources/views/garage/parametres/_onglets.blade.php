@@ -7,6 +7,7 @@
         ['garage.fermetures', 'Fermetures', 'fermetures'],
         ['garage.parametres.regles', 'Rendez-vous', 'parametres'],
         ['garage.parametres.frais', 'Frais et taxes', 'parametres'],
+        ['garage.conservation', 'Conservation', 'employes'], // propriétaire seulement (Loi 25)
     ], fn ($o) => auth('garage')->user()->can($o[2])));
 @endphp
 @if (count($onglets) > 1)
