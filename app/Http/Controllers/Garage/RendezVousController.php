@@ -17,6 +17,7 @@ use App\Models\Client;
 use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Support\CalculCreneaux;
+use App\Support\DateSaisie;
 use App\Support\Format;
 use App\Support\TransitionRendezVous;
 use Illuminate\Http\JsonResponse;
@@ -72,9 +73,10 @@ class RendezVousController extends Controller
     {
         $client = $this->texte($request, 'client') !== '' ? $this->clientReservable($this->texte($request, 'client')) : null;
         // Venant du calendrier (étape 5) : la date et l'heure du créneau touché suivent jusqu'au formulaire.
+        // Une date qui n'existe pas (31 février, mois 13) est ignorée, jamais une page 500 (revue Pat, D3).
         $prerempli = array_filter([
-            'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->texte($request, 'date')) ? $this->texte($request, 'date') : null,
-            'heure' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $this->texte($request, 'heure')) ? $this->texte($request, 'heure') : null,
+            'date' => DateSaisie::jour($this->texte($request, 'date'))?->toDateString(),
+            'heure' => DateSaisie::heure($this->texte($request, 'heure')),
         ]);
 
         if ($client === null) {

@@ -313,6 +313,7 @@
 .legende-calendrier.rdv-en_attente { background-color: var(--color-attente-fond); color: var(--color-attente); }
 .legende-calendrier.rdv-proposition { background-color: var(--color-proposition-fond); color: var(--color-proposition); }
 .legende-calendrier.rdv-proposee { background-color: var(--color-proposition-fond); color: var(--color-proposition); border-style: dashed; border-left-style: solid; border-width: 1px 1px 1px 4px; }
-.legende-calendrier.rdv-termine { background-color: var(--color-termine-fond); color: var(--color-termine); }
+.legende-calendrier.rdv-termine,
+.legende-calendrier.rdv-absent { background-color: var(--color-termine-fond); color: var(--color-termine); }
 .legende-calendrier.legende-bloquee { background-color: var(--color-refuse-fond); color: var(--color-refuse); }
 .legende-calendrier.legende-fermee { background-color: var(--color-termine-fond); color: var(--color-texte-2); }

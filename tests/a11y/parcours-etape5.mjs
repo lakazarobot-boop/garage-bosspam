@@ -2,9 +2,14 @@
 // glisser-déposer À LA SOURIS (ordinateur) et AU DOIGT (téléphone : appui long puis glisser, vrais événements
 // tactiles), « appliquer », horaire hors des heures (alerte → « je confirme »), « proposer » (date en tirets),
 // déplacement annulé (le rendez-vous revient), créneau vide → bloquer (formulaire prérempli) → période visible.
+// Après la revue de Pat : avis « la date proposée sera retirée », sélection de plusieurs jours, et un employé au
+// seul droit « Calendrier » qui déplace SANS GLISSER à 21 h 30 (la grille s'élargit pour le montrer).
 // ⚠️ Le script MODIFIE la base locale : la sauvegarder avant, la restaurer après (voir la fiche de l'étape 5).
 // Il part du rendez-vous de démonstration (samedi 10 h de la semaine) et suppose qu'on est avant ce vendredi.
+// Il crée aussi un employé temporaire (droit « Calendrier » seul) : la restauration de la base l'efface.
 // Usage : node tests/a11y/parcours-etape5.mjs <dossier-des-captures>
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -38,12 +43,12 @@ const samedi = new Date(); samedi.setDate(samedi.getDate() + ((6 - samedi.getDay
 const jourAvant = (n) => { const d = new Date(samedi); d.setDate(d.getDate() - n); return iso(d); };
 const vendredi = jourAvant(1); const jeudi = jourAvant(2); const mercredi = jourAvant(3);
 
-async function connexion(navigateur, options) {
+async function connexion(navigateur, options, compte = { email: env.OWNER_EMAIL, motDePasse: env.OWNER_PASSWORD }) {
     const contexte = await navigateur.newContext({ locale: 'fr-CA', ...options });
     const page = await contexte.newPage();
     await page.goto(base + '/garage/connexion');
-    await page.fill('#champ-email', env.OWNER_EMAIL);
-    await page.fill('#champ-password', env.OWNER_PASSWORD);
+    await page.fill('#champ-email', compte.email);
+    await page.fill('#champ-password', compte.motDePasse);
     await Promise.all([page.waitForURL(/\/garage$/), page.click('form button[type=submit]')]);
     return page;
 }
@@ -148,6 +153,13 @@ ok(await pc.locator('.fc-event.rdv-proposee').count() === 1 && (await debutDuRdv
 await auditer(pc, 'calendrier avec proposition');
 await capture(pc, 'semaine-proposition');
 
+// 5 bis. Glisser un rendez-vous qui a une autre date proposée : la boîte dit que la proposition sera retirée.
+await glisserSouris(pc, await poignee(pc), await point(pc, mercredi, '10:00'));
+await pc.waitForSelector('dialog[open]');
+ok((await pc.textContent('dialog[open]')).includes('L\'autre date proposée au client sera retirée.'), 'proposition en attente : « sera retirée » annoncé avant d\'appliquer');
+await pc.click('dialog[open] button:has-text("Annuler")');
+await pc.waitForTimeout(300);
+
 // 6. Créneau vide → « Bloquer » : formulaire prérempli, période visible ensuite.
 const libre = await point(pc, mercredi, '15:00');
 await pc.mouse.click(libre.x, libre.y);
@@ -161,6 +173,47 @@ await pc.fill('#champ-reason', 'Pièces à chercher');
 await Promise.all([pc.waitForLoadState('load'), pc.click('form[action$="/fermetures"] button[type=submit]')]);
 await ouvrir(pc, 'semaine', mercredi);
 ok((await pc.textContent('.fc')).includes('Pièces à chercher'), 'période bloquée visible dans le calendrier');
+
+// 6 bis. Vue mois : glisser sur trois jours → « Bloquer ces journées », du premier au dernier.
+await pc.goto(`${base}/garage/calendrier?vue=mois&jour=${mercredi}`, { waitUntil: 'networkidle' });
+await pc.waitForSelector('.fc-daygrid-day');
+const caseDu = await pc.locator(`td.fc-daygrid-day[data-date="${mercredi}"]`).boundingBox();
+const caseAu = await pc.locator(`td.fc-daygrid-day[data-date="${vendredi}"]`).boundingBox();
+await glisserSouris(pc, { x: caseDu.x + caseDu.width / 2, y: caseDu.y + caseDu.height - 8 }, { x: caseAu.x + caseAu.width / 2, y: caseAu.y + caseAu.height - 8 });
+await pc.waitForSelector('dialog[open]');
+const lien = await pc.getAttribute('dialog[open] a:has-text("Bloquer")', 'href');
+ok((await pc.textContent('dialog[open]')).includes('Bloquer ces journées') && lien.includes(`date=${mercredi}`) && lien.includes(`au=${vendredi}`), 'plusieurs jours : « Bloquer ces journées », du premier au dernier');
+await pc.keyboard.press('Escape');
+
+// 6 ter. Employé au seul droit « Calendrier » : un rendez-vous confirmé se déplace, pas une date en attente du
+// client ; pas de fiche ; « Déplacer… » sans glisser, à 21 h 30 (alerte, « je confirme ») ; la grille s'élargit.
+await ouvrir(pc, 'semaine', vendredi);
+await pc.goto(await pc.getAttribute('a.fc-event.rdv:not(.rdv-proposee)', 'href'));
+await Promise.all([pc.waitForLoadState('load'), pc.click('form[action$="/retirer-proposition"] button')]);
+ok((await pc.textContent('main')).includes('Autre date retirée'), 'propriétaire : proposition retirée, rendez-vous confirmé à sa date');
+const motDePasse = randomBytes(12).toString('hex');
+execFileSync('php', ['artisan', 'tinker', '--execute', `App\\Models\\User::factory()->avecDroits([App\\Enums\\Permission::Calendrier])->create(['email' => 'calendrier.parcours@exemple.test', 'password' => '${motDePasse}']);`], { cwd: racine });
+const cal = await connexion(navigateur, { viewport: { width: 1280, height: 1400 } }, { email: 'calendrier.parcours@exemple.test', motDePasse });
+await ouvrir(cal, 'semaine', vendredi);
+const rdvCal = cal.locator('.fc-event.rdv:not(.rdv-proposee)').first();
+ok(await rdvCal.evaluate((e) => e.classList.contains('fc-event-draggable') && !e.getAttribute('href')), 'employé « Calendrier » : rendez-vous confirmé déplaçable, sans lien vers la fiche');
+await rdvCal.click();
+await cal.waitForSelector('dialog[open] #champ-details-heure');
+await auditer(cal, 'détails avec « Déplacer… »');
+await capture(cal, 'calendrier-seul-details');
+await cal.fill('dialog[open] #champ-details-heure', '21:30');
+await cal.click('dialog[open] button:has-text("Déplacer")');
+await cal.waitForSelector('dialog[open] #titre-deplacer');
+ok(await cal.locator('dialog[open] input[value=proposer]').count() === 0, 'employé « Calendrier » : « Proposer » n\'est pas offert');
+await cal.click('dialog[open] button[type=submit]');
+await cal.waitForSelector('dialog[open] [role=alert] li');
+await cal.check('dialog[open] input[type=checkbox]');
+await cal.click('dialog[open] button[type=submit]');
+await cal.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('déplacé'));
+await cal.waitForTimeout(600);
+ok((await debutDuRdv(cal)) === `${vendredi} 21 h 30 à 22 h 30`, 'sans glisser : déplacé à 21 h 30, et visible (grille élargie)');
+await auditer(cal, 'grille élargie');
+await capture(cal, 'calendrier-seul-21h30');
 
 // 7. Les vues mois et liste, au téléphone.
 for (const vue of ['mois', 'liste']) {

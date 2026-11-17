@@ -8,6 +8,7 @@ use App\Http\Requests\Garage\FermetureRequest;
 use App\Models\Appointment;
 use App\Models\AppointmentProposal;
 use App\Models\BlockedPeriod;
+use App\Support\DateSaisie;
 use App\Support\Format;
 use App\Support\Journal;
 use Illuminate\Http\RedirectResponse;
@@ -22,19 +23,23 @@ class FermetureController extends Controller
 {
     /**
      * Venant du calendrier (étape 5, clic sur un créneau vide), le formulaire arrive prérempli :
-     * `?type=plage&date=…&debut=HH:MM&fin=HH:MM`, ou `?type=jours&date=…`. Toute autre valeur est ignorée.
+     * `?type=plage&date=…&debut=HH:MM&fin=HH:MM`, ou `?type=jours&date=…&au=…` (plusieurs jours). Toute autre valeur
+     * est ignorée : date qui n'existe pas, date passée (revue Pat, étape 5, D3 et D10).
      */
     public function index(Request $request): View
     {
         $texte = fn (string $cle) => is_string($request->query($cle)) ? $request->query($cle) : '';
-        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $texte('date')) && strtotime($texte('date')) ? $texte('date') : today()->toDateString();
-        $heure = fn (string $cle, string $defaut) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $texte($cle)) ? $texte($cle) : $defaut;
+        $jour = fn (string $cle) => ($d = DateSaisie::jour($texte($cle))) && $d->gte(today()) ? $d->toDateString() : null;
+        $date = $jour('date') ?? today()->toDateString();
+        $au = $jour('au');
+        $heure = fn (string $cle, string $defaut) => DateSaisie::heure($texte($cle)) ?? $defaut;
 
         return view('garage.parametres.fermetures', [
             'periodes' => BlockedPeriod::query()->aVenir()->with('auteur')->orderBy('starts_at')->get(),
             'prerempli' => [
                 'type' => in_array($texte('type'), ['jours', 'plage'], true) ? $texte('type') : 'jours',
                 'date' => $date,
+                'date_fin' => $au !== null && $au >= $date ? $au : $date,
                 'heure_debut' => $heure('debut', '13:00'),
                 'heure_fin' => $heure('fin', '17:00'),
             ],

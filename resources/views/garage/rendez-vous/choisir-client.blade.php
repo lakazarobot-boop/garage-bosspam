@@ -4,7 +4,7 @@
         <h1 class="text-3xl font-extrabold">Nouveau rendez-vous</h1>
         <p class="text-texte-2">Pour quel client ? Un nouveau client se crée d'abord dans « Clients ».</p>
         @if ($prerempli !== [])
-            <p class="flex items-center gap-2 font-semibold"><x-icone nom="calendar-days" class="text-marque" /> {{ ucfirst(\App\Support\Format::date(\Illuminate\Support\Carbon::parse($prerempli['date'] ?? today()->toDateString()))) }}{{ isset($prerempli['heure']) ? ', '.\App\Support\Format::heureCourte($prerempli['heure']) : '' }}</p>
+            <p class="flex items-center gap-2 font-semibold"><x-icone nom="calendar-days" class="text-marque" /> {{ ucfirst(\App\Support\Format::date(\App\Support\DateSaisie::jour($prerempli['date'] ?? null) ?? today())) }}{{ isset($prerempli['heure']) ? ', '.\App\Support\Format::heureCourte($prerempli['heure']) : '' }}</p>
         @endif
     </div>
 

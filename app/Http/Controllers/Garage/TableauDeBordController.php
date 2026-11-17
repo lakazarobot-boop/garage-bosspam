@@ -7,6 +7,7 @@ use App\Enums\StatutDemande;
 use App\Enums\StatutRendezVous;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\AppointmentProposal;
 use App\Models\BlockedPeriod;
 use App\Models\Client;
 use App\Models\Service;
@@ -70,20 +71,33 @@ class TableauDeBordController extends Controller
 
         if ($utilisateur->can('calendrier')) {
             $parJour = HeuresOuverture::parJour();
-            $nombres = Appointment::query()->quiRetiennent()
-                ->whereBetween('starts_at', [today(), today()->addDays(7)])
+            $fin = today()->addDays(7);
+            // Tous les rendez-vous du jour sauf annulés et refusés (terminés compris) ; les dates proposées à part
+            // (elles retiennent un créneau) ; une période bloquée couvre la journée ENTIÈRE ou une partie (revue Pat, D4).
+            $nombres = Appointment::query()->whereNotIn('status', [StatutRendezVous::Annule->value, StatutRendezVous::Refuse->value])
+                ->where('starts_at', '>=', today())->where('starts_at', '<', $fin)
                 ->selectRaw('DATE(starts_at) AS jour, COUNT(*) AS nombre')->groupBy('jour')->pluck('nombre', 'jour');
-            $bloques = BlockedPeriod::query()->where('starts_at', '<', today()->addDays(7))->where('ends_at', '>', today())->get(['starts_at', 'ends_at']);
+            $proposees = AppointmentProposal::query()->where('status', 'en_attente')->whereHas('appointment', fn ($q) => $q->quiRetiennent())
+                ->where('starts_at', '>=', today())->where('starts_at', '<', $fin)
+                ->selectRaw('DATE(starts_at) AS jour, COUNT(*) AS nombre')->groupBy('jour')->pluck('nombre', 'jour');
+            $bloques = BlockedPeriod::query()->where('starts_at', '<', $fin)->where('ends_at', '>', today())->get(['starts_at', 'ends_at']);
 
-            $semaine = collect(range(0, 6))->map(function (int $i) use ($parJour, $nombres, $bloques) {
+            $semaine = collect(range(0, 6))->map(function (int $i) use ($parJour, $nombres, $proposees, $bloques) {
                 $jour = today()->addDays($i);
+                $lendemain = $jour->copy()->addDay();
+                $touche = $bloques->filter(fn ($p) => $p->starts_at->lt($lendemain) && $p->ends_at->gt($jour));
 
                 return [
                     'jour' => $jour,
                     'heures' => HeuresOuverture::texte($parJour[$jour->isoWeekday()]),
                     'ferme' => $parJour[$jour->isoWeekday()] === [],
-                    'bloque' => $bloques->contains(fn ($p) => $p->starts_at->lt($jour->copy()->addDay()) && $p->ends_at->gt($jour)),
+                    'bloque' => match (true) {
+                        $touche->contains(fn ($p) => $p->starts_at->lte($jour) && $p->ends_at->gte($lendemain)) => 'entier',
+                        $touche->isNotEmpty() => 'partiel',
+                        default => null,
+                    },
                     'nombre' => (int) ($nombres[$jour->toDateString()] ?? 0),
+                    'proposees' => (int) ($proposees[$jour->toDateString()] ?? 0),
                 ];
             });
         }

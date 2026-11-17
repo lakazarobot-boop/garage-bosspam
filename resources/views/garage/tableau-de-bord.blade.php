@@ -40,8 +40,16 @@
                     @foreach ($semaine as $j)
                         <li><a href="{{ route('garage.calendrier', ['jour' => $j['jour']->toDateString(), 'vue' => 'jour']) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 hover:bg-section">
                             <span class="font-semibold">{{ ucfirst($j['jour']->copy()->locale('fr_CA')->isoFormat('ddd D')) }}</span>
+                            @php($rdv = $j['nombre'] > 0 ? $j['nombre'].' rendez-vous' : null)
+                            @php($etat = match (true) {
+                                $j['bloque'] === 'entier' => 'bloqué',
+                                $j['ferme'] => 'fermé',
+                                $j['bloque'] === 'partiel' => 'bloqué en partie',
+                                default => null,
+                            })
                             <span class="text-right text-texte-2">
-                                @if ($j['ferme']) fermé @elseif ($j['bloque']) <span class="font-semibold text-refuse">bloqué en partie</span> · {{ $j['nombre'] }} rendez-vous @else {{ $j['nombre'] === 0 ? 'libre' : $j['nombre'].' rendez-vous' }} @endif
+                                {{-- Un rendez-vous un jour fermé ou bloqué (permis au garage, D29) ne doit jamais être caché --}}
+                                @if ($etat)<span class="{{ $etat !== 'fermé' || $rdv ? 'font-semibold text-refuse' : '' }}">{{ $etat }}</span>@endif{{ $etat && $rdv ? ' · ' : '' }}{{ $rdv ?? ($etat ? '' : 'libre') }}{{ $j['proposees'] > 0 ? ' · '.$j['proposees'].' date'.($j['proposees'] > 1 ? 's' : '').' proposée'.($j['proposees'] > 1 ? 's' : '') : '' }}
                             </span>
                         </a></li>
                     @endforeach

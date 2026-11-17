@@ -11,6 +11,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AppointmentProposal;
 use App\Models\BlockedPeriod;
+use App\Support\DateSaisie;
 use App\Support\Format;
 use App\Support\HeuresOuverture;
 use App\Support\TransitionRendezVous;
@@ -35,7 +36,7 @@ class CalendrierController extends Controller
     public function index(Request $request): View
     {
         $parJour = HeuresOuverture::parJour();
-        $jour = $this->texte($request, 'jour');
+        $jour = DateSaisie::jour($this->texte($request, 'jour'))?->toDateString() ?? '';
         $vue = $this->texte($request, 'vue');
 
         // Heures d'ouverture au format FullCalendar (0 = dimanche) : le reste est grisé.
@@ -58,7 +59,7 @@ class CalendrierController extends Controller
                 'heuresOuverture' => $heures,
                 'debutDefilement' => ($ouvertures->min() ?? '08:00').':00',
                 'pas' => sprintf('00:%02d:00', min(60, (int) reglage('rdv.pas_minutes'))),
-                'jour' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $jour) ? $jour : null,
+                'jour' => $jour !== '' ? $jour : null,
                 'vue' => self::VUES[$vue] ?? null,
                 'csrf' => csrf_token(),
             ],
@@ -73,12 +74,11 @@ class CalendrierController extends Controller
             'end' => ['required', 'string', 'max:40'],
         ]);
 
-        try {
-            $debut = Carbon::parse($v['start'])->setTimezone(config('app.timezone'))->startOfDay();
-            $fin = Carbon::parse($v['end'])->setTimezone(config('app.timezone'))->startOfDay();
-        } catch (\Throwable) {
-            abort(422, 'Dates illisibles.');
-        }
+        // Les événements sont en heure murale de Montréal : seule la PARTIE DATE des bornes compte, quel que soit le
+        // fuseau du navigateur (revue Pat, étape 5, D2 : à l'est de Montréal, le dernier jour de la vue manquait).
+        $debut = DateSaisie::jour(substr($v['start'], 0, 10));
+        $fin = DateSaisie::jour(substr($v['end'], 0, 10));
+        abort_if($debut === null || $fin === null, 422, 'Dates illisibles.');
 
         abort_if($fin->lte($debut) || $debut->diffInDays($fin) > self::JOURS_MAX, 422, 'Période refusée.');
 
@@ -91,14 +91,13 @@ class CalendrierController extends Controller
             ->with(['client', 'service', 'vehicle', 'propositionEnAttente'])->orderBy('starts_at')->get();
 
         foreach ($rendezVous as $rdv) {
-            $evenements[] = [
+            $evenements[] = $this->avecLien($peutOuvrir, $rdv, [
                 'id' => $rdv->ref,
                 'title' => ($rdv->client?->nomComplet() ?? 'Client supprimé').' · '.$rdv->service->name,
                 'start' => $rdv->starts_at->format('Y-m-d\TH:i:s'),
                 'end' => $rdv->ends_at->format('Y-m-d\TH:i:s'),
                 'classNames' => ['rdv', 'rdv-'.$rdv->status->value],
-                'editable' => $rdv->status->retientUnCreneau(),
-                'url' => $peutOuvrir ? route('garage.rendez-vous.show', $rdv) : null,
+                'editable' => $this->deplacable($rdv, $peutOuvrir),
                 'extendedProps' => [
                     'type' => 'rendez_vous',
                     'ref' => $rdv->ref,
@@ -106,13 +105,13 @@ class CalendrierController extends Controller
                     'libelleStatut' => $rdv->status->libelle(),
                     'client' => $rdv->client?->nomComplet(),
                     'service' => $rdv->service->name,
-                    'vehicule' => $rdv->vehicle?->nom(),
-                    'ville' => $rdv->city,
+                    // Ni véhicule ni ville : la page ne les montre pas (Loi 25, minimisation — revue Pat, D6).
                     'heures' => Format::heureRonde($rdv->starts_at).' à '.Format::heureRonde($rdv->ends_at),
+                    'debut' => $rdv->starts_at->format('Y-m-d H:i'),
                     'version' => $rdv->empreinte(),
-                    'peutProposer' => (bool) $rdv->client?->peutRepondreEnLigne(),
+                    'peutProposer' => $peutOuvrir && (bool) $rdv->client?->peutRepondreEnLigne(),
                 ],
-            ];
+            ]);
         }
 
         $propositions = AppointmentProposal::query()->where('status', 'en_attente')
@@ -122,18 +121,17 @@ class CalendrierController extends Controller
 
         foreach ($propositions as $proposition) {
             $rdv = $proposition->appointment;
-            $evenements[] = [
+            $evenements[] = $this->avecLien($peutOuvrir, $rdv, [
                 'id' => 'proposition-'.$rdv->ref,
                 'title' => 'Proposé : '.($rdv->client?->nomComplet() ?? 'Client supprimé').' · '.$rdv->service->name,
                 'start' => $proposition->starts_at->format('Y-m-d\TH:i:s'),
                 'end' => $proposition->ends_at->format('Y-m-d\TH:i:s'),
                 'classNames' => ['rdv', 'rdv-proposee'],
                 'editable' => false,
-                'url' => $peutOuvrir ? route('garage.rendez-vous.show', $rdv) : null,
                 'extendedProps' => ['type' => 'proposition', 'ref' => $rdv->ref, 'statut' => 'proposition', 'libelleStatut' => 'Date proposée, en attente du client',
                     'client' => $rdv->client?->nomComplet(), 'service' => $rdv->service->name,
                     'heures' => Format::heureRonde($proposition->starts_at).' à '.Format::heureRonde($proposition->ends_at)],
-            ];
+            ]);
         }
 
         foreach (BlockedPeriod::query()->where('starts_at', '<', $fin)->where('ends_at', '>', $debut)->orderBy('starts_at')->get() as $periode) {
@@ -157,6 +155,13 @@ class CalendrierController extends Controller
      */
     public function deplacer(Request $request, Appointment $rdv): JsonResponse
     {
+        // Droit « Calendrier » seul (modélisation § 5) : déplacer un rendez-vous CONFIRMÉ en appliquant, rien de plus.
+        // Glisser un rendez-vous en attente le confirmerait (= accepter), « proposer » est un geste des « Demandes et
+        // rendez-vous » (revue Pat, étape 5, D1 ; tranché par moi, réversible).
+        if (! $request->user('garage')->can('rendez_vous') && ($rdv->status !== StatutRendezVous::Confirme || $request->input('mode') !== 'appliquer')) {
+            return response()->json(['statut' => 'erreur', 'message' => 'Ce déplacement demande aussi le droit « Demandes et rendez-vous » : seul un rendez-vous confirmé se déplace avec le droit « Calendrier ».'], 403);
+        }
+
         $v = $request->validate([
             'debut' => ['required', 'date_format:Y-m-d H:i'],
             'mode' => ['required', 'in:appliquer,proposer'],
@@ -190,6 +195,24 @@ class CalendrierController extends Controller
         return response()->json(['statut' => 'ok', 'message' => $rdv->status === StatutRendezVous::Proposition && $rdv->propositionEnAttente
             ? 'Autre date proposée à '.$rdv->client?->nomComplet().' : '.$quand($rdv->propositionEnAttente->starts_at).'. Les deux créneaux restent retenus jusqu\'à sa réponse.'
             : 'Rendez-vous '.$rdv->ref.' déplacé au '.$quand($rdv->starts_at).' et confirmé.']);
+    }
+
+    /**
+     * Le lien vers la fiche, pour qui a le droit de l'ouvrir. Sinon, AUCUNE clé `url` : FullCalendar change un
+     * `null` en texte « null » et fait de l'événement un lien vers /garage/null (trouvé au parcours de la revue).
+     *
+     * @param  array<string, mixed>  $evenement
+     * @return array<string, mixed>
+     */
+    private function avecLien(bool $peutOuvrir, Appointment $rdv, array $evenement): array
+    {
+        return $peutOuvrir ? $evenement + ['url' => route('garage.rendez-vous.show', $rdv)] : $evenement;
+    }
+
+    /** Déplaçable par CETTE personne : retient un créneau ; sans le droit « Demandes et rendez-vous », confirmé seulement. */
+    private function deplacable(Appointment $rdv, bool $peutOuvrir): bool
+    {
+        return $peutOuvrir ? $rdv->status->retientUnCreneau() : $rdv->status === StatutRendezVous::Confirme;
     }
 
     private function texte(Request $request, string $cle): string

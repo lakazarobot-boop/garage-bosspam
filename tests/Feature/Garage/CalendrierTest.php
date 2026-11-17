@@ -119,7 +119,7 @@ class CalendrierTest extends TestCase
         $this->actingAs($employe, 'garage');
 
         $evenement = collect($this->getJson(route('garage.calendrier.evenements', ['start' => '2026-11-15', 'end' => '2026-11-22']))->json())->firstWhere('id', $rdv->ref);
-        $this->assertNull($evenement['url']);
+        $this->assertArrayNotHasKey('url', $evenement); // jamais `null` : FullCalendar en ferait un lien vers « null »
         $config = $this->get(route('garage.calendrier'))->viewData('config');
         $this->assertSame([null, route('garage.fermetures')], [$config['nouveauRendezVous'], $config['bloquer']]);
 

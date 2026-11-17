@@ -33,8 +33,10 @@ final class Porte
         $cible = $request->session()->pull('url.intended');
         $chemin = is_string($cible) ? (string) parse_url($cible, PHP_URL_PATH) : '';
         $estGarage = $chemin === '/garage' || str_starts_with($chemin, '/garage/');
+        // Un flux JSON (calendrier, heures libres) n'est pas une page où revenir (revue Pat, étape 5, D11).
+        $estFlux = in_array($chemin, ['/garage/calendrier/evenements', '/garage/rendez-vous/heures-libres'], true);
 
-        if ($chemin !== '' && $estGarage === ($garde === 'garage')) {
+        if ($chemin !== '' && ! $estFlux && $estGarage === ($garde === 'garage')) {
             return redirect()->to($cible);
         }
 

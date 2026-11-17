@@ -29,7 +29,7 @@
 
         <div x-show="type === 'jours'" class="grid gap-5 sm:grid-cols-2" @if ($type !== 'jours') x-cloak @endif>
             <x-champ nom="date_debut" libelle="Premier jour" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
-            <x-champ nom="date_fin" libelle="Dernier jour (inclus)" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
+            <x-champ nom="date_fin" libelle="Dernier jour (inclus)" type="date" :min="today()->toDateString()" :valeur="$prerempli['date_fin']" />
         </div>
         <div x-show="type === 'plage'" class="grid gap-5 sm:grid-cols-3" @if ($type !== 'plage') x-cloak @endif>
             <x-champ nom="date" libelle="Jour" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
