@@ -3,6 +3,7 @@
 use App\Http\Controllers\AvisController;
 use App\Http\Controllers\Client\ActivationController;
 use App\Http\Controllers\Client\ConnexionController as ConnexionClient;
+use App\Http\Controllers\Client\DonneesController as DonneesClient;
 use App\Http\Controllers\Client\EspaceController;
 use App\Http\Controllers\Client\MotDePasseController as MotDePasseClient;
 use App\Http\Controllers\Client\PhotoController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Garage\CalendrierController;
 use App\Http\Controllers\Garage\ClientController;
 use App\Http\Controllers\Garage\ConnexionController;
 use App\Http\Controllers\Garage\DemandeController as DemandeGarage;
+use App\Http\Controllers\Garage\DonneesClientController as DonneesClientGarage;
 use App\Http\Controllers\Garage\EmployeController;
 use App\Http\Controllers\Garage\FermetureController;
 use App\Http\Controllers\Garage\HeuresController;
@@ -106,6 +108,11 @@ Route::middleware(['auth:client', 'client.actif', 'auth.session'])->group(functi
         Route::get('/rendez-vous/{rdv}/modifier', [ReservationController::class, 'modifier'])->name('reservation.modifier');
         Route::post('/rendez-vous/{rdv}/annuler', [RendezVousClient::class, 'annuler'])->name('rendez-vous.annuler');
         Route::get('/avis', [AvisController::class, 'client'])->name('avis');
+        // Loi 25 : mes données, demande de suppression
+        Route::get('/profil/donnees', [DonneesClient::class, 'voir'])->name('donnees');
+        Route::get('/profil/donnees.json', [DonneesClient::class, 'telecharger'])->name('donnees.json');
+        Route::post('/profil/suppression', [DonneesClient::class, 'demanderSuppression'])->middleware('throttle:formulaires-sensibles')->name('suppression');
+        Route::delete('/profil/suppression', [DonneesClient::class, 'annulerSuppression'])->name('suppression.annuler');
         Route::post('/rendez-vous/{rdv}/proposition/accepter', [RendezVousClient::class, 'accepterProposition'])->name('rendez-vous.proposition.accepter');
         Route::post('/rendez-vous/{rdv}/proposition/refuser', [RendezVousClient::class, 'refuserProposition'])->name('rendez-vous.proposition.refuser');
         Route::get('/reservation/{etape}', [ReservationController::class, 'etape'])
@@ -159,6 +166,12 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::get('/clients/{client}/fiche-acces', [ClientController::class, 'ficheAcces'])->name('clients.fiche-acces');
             Route::post('/clients/{client}/desactiver', [ClientController::class, 'desactiver'])->name('clients.desactiver');
             Route::post('/clients/{client}/reactiver', [ClientController::class, 'reactiver'])->name('clients.reactiver');
+        });
+
+        // Loi 25 (modélisation § 5) — propriétaire seulement : exporter, supprimer définitivement un client
+        Route::middleware('can:employes')->group(function () {
+            Route::get('/clients/{client}/donnees.json', [DonneesClientGarage::class, 'exporter'])->name('clients.donnees');
+            Route::delete('/clients/{client}', [DonneesClientGarage::class, 'detruire'])->name('clients.detruire');
         });
 
         // Employés et droits (cahier M11) — propriétaire seulement

@@ -133,6 +133,25 @@
     </section>
 
     {{-- ===== DÉSACTIVER / RÉACTIVER ===== --}}
+    @if ($client->deletion_requested_at)
+        <p role="status" class="flex items-start gap-2 rounded-xl bg-attente-fond px-4 py-3 font-semibold text-attente"><x-icone nom="trash-2" class="mt-0.5 shrink-0" />
+            <span>Ce client a demandé la suppression de son compte le {{ Format::date($client->deletion_requested_at) }}. À faire au plus tard le {{ Format::date($client->deletion_requested_at->copy()->addDays(30)) }} (Loi 25) ; sinon, elle se fera d'elle-même ce jour-là.</span></p>
+    @endif
+
+    @can('employes')
+        <section aria-labelledby="titre-loi25" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+            <h2 id="titre-loi25" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="shield-check" class="text-marque" /> Données du client (Loi 25)</h2>
+            <p class="text-texte-2">Pour une demande d'accès : toutes ses données, notes internes comprises, dans un fichier JSON. Pour une demande de suppression : tout est détruit, sans retour (seuls des nombres restent dans les statistiques).</p>
+            <x-bouton variante="secondaire" href="{{ route('garage.clients.donnees', $client) }}" class="px-4"><x-icone nom="arrow-down" /> Exporter ses données (JSON)</x-bouton>
+            <form method="POST" action="{{ route('garage.clients.detruire', $client) }}" class="space-y-3 border-t border-separateur pt-4" novalidate>
+                @csrf
+                @method('DELETE')
+                <x-champ nom="confirmation" libelle="Pour supprimer définitivement, retapez sa référence ({{ $client->ref }})" sac="destruction" autocomplete="off" class="sm:max-w-xs" />
+                <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Supprimer définitivement ce client</x-bouton>
+            </form>
+        </section>
+    @endcan
+
     <section aria-labelledby="titre-compte" class="space-y-3 rounded-2xl border border-separateur bg-carte p-6">
         <h2 id="titre-compte" class="text-lg font-bold">Compte du client</h2>
         @if ($client->status === \App\Enums\StatutClient::Desactive)

@@ -59,11 +59,34 @@
         <x-bouton type="submit" variante="secondaire"><x-icone nom="lock" /> Changer mon mot de passe</x-bouton>
     </form>
 
-    <section aria-labelledby="titre-donnees" class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+    <section aria-labelledby="titre-donnees" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
         <h2 id="titre-donnees" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="shield-check" class="text-marque" /> Mes données</h2>
-        <p class="text-texte-2">Pour obtenir une copie de vos données ou demander leur suppression, appelez le garage au
-            <a href="tel:{{ reglage('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ reglage('garage.telephone') }}</a>.
-            Ces demandes se feront bientôt directement d'ici.</p>
+        <p class="text-texte-2">Ce que le garage garde sur vous, et combien de temps : <a href="{{ route('confidentialite') }}" class="font-semibold text-marque underline underline-offset-4">politique de confidentialité</a>.</p>
+        <div class="flex flex-col gap-3 sm:flex-row">
+            <x-bouton variante="secondaire" href="{{ route('client.donnees') }}" class="px-4"><x-icone nom="eye" /> Voir mes données</x-bouton>
+            <x-bouton variante="secondaire" href="{{ route('client.donnees.json') }}" class="px-4"><x-icone nom="arrow-down" /> Télécharger (fichier JSON)</x-bouton>
+        </div>
         <p class="text-texte-2">Les rappels de vidange se règlent véhicule par véhicule, dans <a href="{{ route('client.vehicules') }}" class="font-semibold text-marque underline underline-offset-4">Mes véhicules</a>.</p>
+
+        <div class="space-y-3 border-t border-separateur pt-4">
+            <h3 class="font-bold">Supprimer mon compte</h3>
+            @if ($client->deletion_requested_at)
+                <p class="flex items-start gap-2 rounded-xl bg-attente-fond px-4 py-3 text-attente"><x-icone nom="hourglass" class="mt-0.5 shrink-0" />
+                    <span>Suppression demandée le {{ \App\Support\Format::date($client->deletion_requested_at) }} : votre compte et vos données seront supprimés au plus tard le <strong>{{ \App\Support\Format::date($client->deletion_requested_at->copy()->addDays(30)) }}</strong>.</span></p>
+                <form method="POST" action="{{ route('client.suppression.annuler') }}">
+                    @csrf
+                    @method('DELETE')
+                    <x-bouton type="submit" variante="secondaire" class="px-4"><x-icone nom="x" /> Annuler ma demande</x-bouton>
+                </form>
+            @else
+                <p class="text-texte-2">Votre compte, vos véhicules, vos rendez-vous et vos photos seront supprimés, au plus tard 30 jours après votre demande. Cela ne se défait pas.</p>
+                <form method="POST" action="{{ route('client.suppression') }}" class="space-y-3" novalidate>
+                    @csrf
+                    @include('client._erreurs', ['sac' => $errors->suppression])
+                    <x-champ nom="mot_de_passe_suppression" libelle="Votre mot de passe, pour confirmer" type="password" autocomplete="current-password" sac="suppression" class="sm:max-w-sm" />
+                    <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Demander la suppression de mon compte</x-bouton>
+                </form>
+            @endif
+        </div>
     </section>
 </x-layouts.client>

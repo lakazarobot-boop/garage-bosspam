@@ -18,6 +18,10 @@ enum ActionJournal: string
     case ClientMotDePasseReinitialise = 'client.mot_de_passe_reinitialise';
     case ClientCourrielModifie = 'client.courriel_modifie';
     case ClientMotDePasseChange = 'client.mot_de_passe_change';
+    case ClientDonneesExportees = 'client.donnees_exportees';
+    case ClientSuppressionDemandee = 'client.suppression_demandee';
+    case ClientSuppressionAnnulee = 'client.suppression_annulee';
+    case ClientDetruit = 'client.detruit';
 
     case EmployeInvite = 'employe.invite';
     case EmployeInvitationRenvoyee = 'employe.invitation_renvoyee';
@@ -62,6 +66,10 @@ enum ActionJournal: string
             self::PersonnelMotDePasseReinitialise => 'a changé son mot de passe par le lien « mot de passe oublié »',
             self::ClientCourrielModifie => 'a changé son courriel dans son espace (l\'ancienne adresse a été avertie)',
             self::ClientMotDePasseChange => 'a changé son mot de passe dans son espace',
+            self::ClientDonneesExportees => 'a exporté les données du client (Loi 25)',
+            self::ClientSuppressionDemandee => 'a demandé la suppression de son compte (Loi 25)',
+            self::ClientSuppressionAnnulee => 'a annulé sa demande de suppression de compte',
+            self::ClientDetruit => 'a supprimé définitivement le client et ses données (Loi 25)',
             self::DemandeConvertie => 'a converti en client la demande',
             self::DemandeRefusee => 'a refusé la demande',
             self::DemandeArchivee => 'a archivé la demande',
@@ -81,6 +89,7 @@ enum ActionJournal: string
     {
         return in_array($this, [
             self::ClientActive, self::ClientMotDePasseReinitialise, self::ClientCourrielModifie, self::ClientMotDePasseChange,
+            self::ClientSuppressionDemandee, self::ClientSuppressionAnnulee,
             self::EmployeARejoint, self::PersonnelMotDePasseReinitialise,
         ], true);
     }
@@ -115,6 +124,8 @@ enum ActionJournal: string
             self::ServiceCree, self::ServiceModifie, self::ServiceReactive => 'wrench',
             self::ClientCourrielModifie => 'mail',
             self::ClientMotDePasseChange => 'lock',
+            self::ClientDonneesExportees => 'arrow-down',
+            self::ClientSuppressionDemandee, self::ClientSuppressionAnnulee, self::ClientDetruit => 'trash-2',
             self::DemandeConvertie => 'user-check',
             self::DemandeRefusee => 'x',
             self::DemandeArchivee => 'check',
