@@ -112,10 +112,16 @@ await capture(pc, 'client-choix-date');
 await pc.goto(base + '/mon-espace/reservation/recapitulatif');
 await soumettre(pc, 'form[action$="/reservation"]');
 ok((await texte(pc)).includes('le garage va confirmer'), 'critère 4 : diagnostic (manuel) en attente');
+const diagnostic = pc.url();
 
 // Critère 9 : la référence d'un autre client donne 404.
 const refus = await pc.goto(base + '/mon-espace/rendez-vous/RDV-ZZZZZZ');
 ok(refus.status() === 404, 'critère 9 : référence inconnue ou d\'un autre client → 404');
+
+// Depuis le plafond de 3 rendez-vous à venir (D28, 2026-11-17), le diagnostic est annulé avant la course : sinon la
+// seconde session serait arrêtée par le plafond AVANT le contrôle du créneau, et le critère 10 ne serait pas éprouvé.
+await pc.goto(diagnostic);
+await Promise.all([pc.waitForLoadState('load'), pc.click('form[action$="/annuler"] button')]);
 
 // ---------- Critère 10 : deux confirmations simultanées du même créneau ----------
 const a = await connexionClient(await navigateur.newContext({ locale: 'fr-CA' }), parallele);
@@ -170,7 +176,7 @@ await capture(pg, 'garage-fiche-convertie');
 await pg.goto(base + '/garage/clients?q=client.demo');
 await pg.click('main ul a[href*="/garage/clients/CL-"]');
 await pg.waitForLoadState('load');
-ok((await texte(pg)).includes('Kia Soul') && (await texte(pg)).includes('En attente'), 'fiche du client démo : véhicules et rendez-vous visibles au garage');
+ok((await texte(pg)).includes('Kia Soul') && (await texte(pg)).includes('Confirmé') && (await texte(pg)).includes('Annulé'), 'fiche du client démo : véhicules et rendez-vous visibles au garage');
 await capture(pg, 'garage-fiche-client-demo');
 
 await navigateur.close();

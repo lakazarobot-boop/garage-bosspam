@@ -27,7 +27,8 @@
                 </a>
                 <form method="POST" action="{{ route('client.deconnexion') }}">
                     @csrf
-                    <x-bouton type="submit" variante="discret" class="px-3"><x-icone nom="log-out" /> Se déconnecter</x-bouton>
+                    {{-- Au téléphone, l'icône seule (le nom reste lu) : avec le nombre d'avis, l'en-tête débordait à 375 px. --}}
+                    <x-bouton type="submit" variante="discret" class="px-3"><x-icone nom="log-out" /> <span class="sr-only sm:not-sr-only">Se déconnecter</span></x-bouton>
                 </form>
             </div>
         </div>

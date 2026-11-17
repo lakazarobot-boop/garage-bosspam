@@ -64,7 +64,7 @@
         <p class="text-texte-2">Ce que le garage garde sur vous, et combien de temps : <a href="{{ route('confidentialite') }}" class="font-semibold text-marque underline underline-offset-4">politique de confidentialité</a>.</p>
         <div class="flex flex-col gap-3 sm:flex-row">
             <x-bouton variante="secondaire" href="{{ route('client.donnees') }}" class="px-4"><x-icone nom="eye" /> Voir mes données</x-bouton>
-            <x-bouton variante="secondaire" href="{{ route('client.donnees.json') }}" class="px-4"><x-icone nom="arrow-down" /> Télécharger (fichier JSON)</x-bouton>
+            <x-bouton variante="secondaire" href="{{ route('client.donnees.json') }}" class="px-4"><x-icone nom="arrow-down" /> Télécharger (JSON)</x-bouton>
         </div>
         <p class="text-texte-2">Les rappels de vidange se règlent véhicule par véhicule, dans <a href="{{ route('client.vehicules') }}" class="font-semibold text-marque underline underline-offset-4">Mes véhicules</a>.</p>
 
@@ -84,7 +84,7 @@
                     @csrf
                     @include('client._erreurs', ['sac' => $errors->suppression])
                     <x-champ nom="mot_de_passe_suppression" libelle="Votre mot de passe, pour confirmer" type="password" autocomplete="current-password" sac="suppression" class="sm:max-w-sm" />
-                    <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Demander la suppression de mon compte</x-bouton>
+                    <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Demander la suppression</x-bouton>
                 </form>
             @endif
         </div>

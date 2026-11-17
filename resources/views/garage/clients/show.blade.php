@@ -142,12 +142,12 @@
         <section aria-labelledby="titre-loi25" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
             <h2 id="titre-loi25" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="shield-check" class="text-marque" /> Données du client (Loi 25)</h2>
             <p class="text-texte-2">Pour une demande d'accès : toutes ses données, notes internes comprises, dans un fichier JSON. Pour une demande de suppression : tout est détruit, sans retour (seuls des nombres restent dans les statistiques).</p>
-            <x-bouton variante="secondaire" href="{{ route('garage.clients.donnees', $client) }}" class="px-4"><x-icone nom="arrow-down" /> Exporter ses données (JSON)</x-bouton>
+            <x-bouton variante="secondaire" href="{{ route('garage.clients.donnees', $client) }}" class="px-4"><x-icone nom="arrow-down" /> Exporter (JSON)</x-bouton>
             <form method="POST" action="{{ route('garage.clients.detruire', $client) }}" class="space-y-3 border-t border-separateur pt-4" novalidate>
                 @csrf
                 @method('DELETE')
                 <x-champ nom="confirmation" libelle="Pour supprimer définitivement, retapez sa référence ({{ $client->ref }})" sac="destruction" autocomplete="off" class="sm:max-w-xs" />
-                <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Supprimer définitivement ce client</x-bouton>
+                <x-bouton type="submit" variante="danger" class="px-4"><x-icone nom="trash-2" /> Supprimer définitivement</x-bouton>
             </form>
         </section>
     @endcan
