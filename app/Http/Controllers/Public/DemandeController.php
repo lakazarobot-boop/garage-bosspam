@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\ClientRequest;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Notifications\Client\AccuseDemande;
+use App\Notifications\Garage\NouvelleDemande;
+use App\Support\Avis;
 use App\Support\PiecesJointes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,6 +109,10 @@ class DemandeController extends Controller
         foreach ($request->file('photos', []) as $fichier) {
             PiecesJointes::enregistrer($fichier, $demande);
         }
+
+        // N° 1 (modélisation § 7) : accusé au visiteur, avis au garage — après la réponse.
+        Avis::aLAdresse($demande->email, new AccuseDemande($demande));
+        Avis::auGarage('rendez_vous', new NouvelleDemande($demande));
 
         return redirect()->route('demande.merci')->with('demande', $demande->ref);
     }

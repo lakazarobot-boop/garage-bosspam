@@ -19,6 +19,12 @@
             <a href="{{ route('client.espace') }}" aria-label="Mon espace, tableau de bord"><x-logo taille="h-9 sm:h-10" /></a>
             <div class="flex items-center gap-1 sm:gap-3">
                 <p class="hidden font-semibold sm:block">{{ $client->first_name }}</p>
+                @php($nonLus = $client->unreadNotifications()->count())
+                <a href="{{ route('client.avis') }}" class="relative inline-flex min-h-11 items-center gap-1 rounded-xl px-3 font-semibold text-marque hover:bg-pastille"
+                   @if (request()->routeIs('client.avis')) aria-current="page" @endif>
+                    <x-icone nom="bell" /> <span class="sr-only sm:not-sr-only">Avis</span>
+                    @if ($nonLus > 0)<span class="rounded-full bg-marque px-2 text-sm font-bold text-white">{{ $nonLus }}<span class="sr-only"> non {{ $nonLus > 1 ? 'lus' : 'lu' }}</span></span>@endif
+                </a>
                 <form method="POST" action="{{ route('client.deconnexion') }}">
                     @csrf
                     <x-bouton type="submit" variante="discret" class="px-3"><x-icone nom="log-out" /> Se déconnecter</x-bouton>

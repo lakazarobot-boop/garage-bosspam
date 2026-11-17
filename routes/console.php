@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Rappels;
 use App\Support\TransitionRendezVous;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -17,3 +18,17 @@ Artisan::command('rendez-vous:expirer-propositions', function () {
 })->purpose('Fait tomber les autres dates proposées restées sans réponse, une fois leur date passée');
 
 Schedule::command('rendez-vous:expirer-propositions')->everyFifteenMinutes()->withoutOverlapping();
+
+// N° 12 (modélisation § 7) : rappel la VEILLE, aux rendez-vous confirmés, à l'heure réglée (17 h par défaut).
+// Toutes les heures : rattrape un passage manqué ; `reminder_sent_at` empêche un second envoi.
+Artisan::command('rendez-vous:rappels', function () {
+    $this->info(Rappels::veille().' rappel(s) de la veille.');
+})->purpose('Envoie le rappel de la veille aux rendez-vous confirmés de demain');
+
+// N° 14 : rappel de vidange, seulement aux véhicules dont le client l'a demandé (LCAP), une fois par cycle.
+Artisan::command('vidange:rappels', function () {
+    $this->info(Rappels::vidange().' rappel(s) de vidange.');
+})->purpose('Envoie les rappels de vidange consentis');
+
+Schedule::command('rendez-vous:rappels')->hourly()->withoutOverlapping();
+Schedule::command('vidange:rappels')->dailyAt('10:00')->withoutOverlapping();

@@ -6,6 +6,8 @@ use App\Enums\ActionJournal;
 use App\Enums\StatutClient;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
+use App\Notifications\Garage\CompteActive;
+use App\Support\Avis;
 use App\Support\CodeAcces;
 use App\Support\Journal;
 use Illuminate\Http\RedirectResponse;
@@ -115,6 +117,7 @@ class ActivationController extends Controller
         ])->save();
 
         Journal::consigner(null, ActionJournal::ClientActive, $client);
+        Avis::auGarage('clients', new CompteActive($client)); // n° 3 : cloche seulement
         RateLimiter::clear($this->cleDeLimite($request));
         $request->session()->forget(self::CLE_SESSION);
 

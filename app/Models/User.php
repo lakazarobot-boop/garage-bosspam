@@ -38,6 +38,7 @@ class User extends Authenticatable
             'joined_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'notify_by_email' => 'boolean',
             'is_active' => 'boolean',
             'receives_emails' => 'boolean',
         ];

@@ -44,6 +44,7 @@ class Appointment extends Model
             'price_shown' => 'boolean',
             'tax_rates' => 'array',
             'mileage_at_service' => 'integer',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 

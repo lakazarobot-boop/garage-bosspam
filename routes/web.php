@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AvisController;
 use App\Http\Controllers\Client\ActivationController;
 use App\Http\Controllers\Client\ConnexionController as ConnexionClient;
 use App\Http\Controllers\Client\EspaceController;
@@ -60,6 +61,10 @@ Route::middleware('guest:client')->group(function () {
     Route::get('/activer/compte', [ActivationController::class, 'compte'])->name('client.activer.compte');
     Route::post('/activer/compte', [ActivationController::class, 'activer'])->name('client.activer.enregistrer');
 
+    // LCAP : arrêter d'un clic les rappels de vidange (lien signé d'un courriel, sans connexion)
+    Route::get('/rappels-vidange/{vehicule}/arreter', [AvisController::class, 'arreterRappelsVidange'])
+        ->middleware(['signed', 'throttle:20,1'])->name('rappels-vidange.arreter');
+
     Route::get('/connexion', [ConnexionClient::class, 'create'])->name('client.connexion');
     Route::post('/connexion', [ConnexionClient::class, 'store'])->name('client.connexion.store');
 
@@ -100,6 +105,7 @@ Route::middleware(['auth:client', 'client.actif', 'auth.session'])->group(functi
         Route::get('/rendez-vous/{rdv}', [RendezVousClient::class, 'show'])->name('rendez-vous.show');
         Route::get('/rendez-vous/{rdv}/modifier', [ReservationController::class, 'modifier'])->name('reservation.modifier');
         Route::post('/rendez-vous/{rdv}/annuler', [RendezVousClient::class, 'annuler'])->name('rendez-vous.annuler');
+        Route::get('/avis', [AvisController::class, 'client'])->name('avis');
         Route::post('/rendez-vous/{rdv}/proposition/accepter', [RendezVousClient::class, 'accepterProposition'])->name('rendez-vous.proposition.accepter');
         Route::post('/rendez-vous/{rdv}/proposition/refuser', [RendezVousClient::class, 'refuserProposition'])->name('rendez-vous.proposition.refuser');
         Route::get('/reservation/{etape}', [ReservationController::class, 'etape'])
@@ -178,6 +184,10 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::post('/demandes/{demande}/refuser', [DemandeGarage::class, 'refuser'])->name('demandes.refuser');
             Route::post('/demandes/{demande}/archiver', [DemandeGarage::class, 'archiver'])->name('demandes.archiver');
         });
+
+        // Avis (cloche, cahier M12) — chacun les siens
+        Route::get('/avis', [AvisController::class, 'garage'])->name('avis');
+        Route::put('/avis/courriel', [AvisController::class, 'courriel'])->name('avis.courriel');
 
         // Rendez-vous (cahier M7, étape 4) — droit « Demandes et rendez-vous »
         Route::middleware('can:rendez_vous')->group(function () {

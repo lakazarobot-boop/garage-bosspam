@@ -15,6 +15,7 @@ class ParametresReglesRequest extends FormRequest
         'rdv.horizon_jours' => 'horizon de réservation',
         'rdv.pas_minutes' => 'pas des créneaux',
         'rdv.plafond_a_venir' => 'rendez-vous à venir par client',
+        'rappels.heure_veille' => 'heure du rappel de la veille',
     ];
 
     public const PAS = [15, 30, 60];
@@ -33,6 +34,8 @@ class ParametresReglesRequest extends FormRequest
             'horizon_jours' => ['required', 'integer', 'between:7,365'],
             'pas_minutes' => ['required', 'integer', Rule::in(self::PAS)],
             'plafond_a_venir' => ['required', 'integer', 'between:1,10'],
+            // Étape 6 : envoyé par le formulaire ; absent d'un vieil envoi, la valeur réglée reste.
+            'heure_rappel' => ['sometimes', 'required', 'date_format:H:i', 'after_or_equal:07:00', 'before_or_equal:21:00'],
         ];
     }
 
@@ -61,7 +64,7 @@ class ParametresReglesRequest extends FormRequest
             'rdv.horizon_jours' => (int) $v['horizon_jours'],
             'rdv.pas_minutes' => (int) $v['pas_minutes'],
             'rdv.plafond_a_venir' => (int) $v['plafond_a_venir'],
-        ];
+        ] + (isset($v['heure_rappel']) ? ['rappels.heure_veille' => $v['heure_rappel']] : []);
     }
 
     /** @return array<string, string> */
@@ -73,6 +76,7 @@ class ParametresReglesRequest extends FormRequest
             'horizon_jours' => 'horizon de réservation',
             'pas_minutes' => 'pas des créneaux',
             'plafond_a_venir' => 'rendez-vous à venir par client',
+            'heure_rappel' => 'heure du rappel de la veille',
         ];
     }
 }

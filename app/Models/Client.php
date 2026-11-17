@@ -56,6 +56,7 @@ class Client extends Authenticatable
             'last_login_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'retention_notice_sent_at' => 'datetime',
+            'deletion_requested_at' => 'datetime',
         ];
     }
 

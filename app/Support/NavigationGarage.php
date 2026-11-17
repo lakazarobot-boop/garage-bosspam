@@ -16,6 +16,7 @@ final class NavigationGarage
     {
         return [
             ['route' => 'garage.tableau-de-bord', 'libelle' => 'Accueil', 'icone' => 'layout-dashboard', 'capacite' => null],
+            ['route' => 'garage.avis', 'libelle' => 'Avis', 'icone' => 'bell', 'capacite' => null],
             ['route' => 'garage.a-traiter', 'libelle' => 'À traiter', 'icone' => 'inbox', 'capacite' => 'rendez_vous'],
             ['route' => 'garage.demandes', 'libelle' => 'Demandes', 'icone' => 'message-square', 'capacite' => 'rendez_vous'],
             ['route' => 'garage.calendrier', 'libelle' => 'Calendrier', 'icone' => 'calendar-days', 'capacite' => 'calendrier'],

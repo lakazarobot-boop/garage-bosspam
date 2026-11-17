@@ -38,6 +38,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class TransitionRendezVous
 {
+    /** Un changement par le garage de ces champs est annoncé au client (pas les notes internes). */
+    private const CHAMPS_VUS_PAR_LE_CLIENT = ['starts_at', 'ends_at', 'service_id', 'vehicle_id', 'address_line', 'city', 'postal_code', 'travel_fee_cents', 'price_cents', 'price_type'];
+
     /** Statut de départ → statuts d'arrivée permis (diagramme de la modélisation § 3). */
     private const TRANSITIONS = [
         'en_attente' => ['en_attente', 'confirme', 'refuse', 'proposition', 'annule'],
@@ -60,7 +63,7 @@ final class TransitionRendezVous
 
         self::verifierVehicule($vehicule, $client);
 
-        return self::sousVerrou(function () use ($client, $service, $vehicule, $adresse, $debut, $notes) {
+        return self::annoncer(fn (Appointment $r) => $r->status === StatutRendezVous::Confirme ? 'reserve_confirme' : 'reserve_en_attente', self::sousVerrou(function () use ($client, $service, $vehicule, $adresse, $debut, $notes) {
             // Relu sous verrou : actif, durée et prix tels qu'ils sont à l'instant d'écrire (revue Pat, H4).
             $service = Service::query()->findOrFail($service->getKey());
 
@@ -89,7 +92,7 @@ final class TransitionRendezVous
             $client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     /**
@@ -102,7 +105,7 @@ final class TransitionRendezVous
     {
         self::verifierVehicule($vehicule, $rdv->client);
 
-        return self::sousVerrou(function () use ($rdv, $service, $vehicule, $adresse, $debut, $notes) {
+        return self::annoncer('modifie_par_client', self::sousVerrou(function () use ($rdv, $service, $vehicule, $adresse, $debut, $notes) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             $service = Service::query()->findOrFail($service->getKey());
 
@@ -148,12 +151,12 @@ final class TransitionRendezVous
             $rdv->client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     public static function annulerParClient(Appointment $rdv): Appointment
     {
-        return DB::transaction(function () use ($rdv) {
+        return self::annoncer('annule_par_client', DB::transaction(function () use ($rdv) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
 
             if (! $rdv->modifiableParLeClient()) {
@@ -167,13 +170,13 @@ final class TransitionRendezVous
             $rdv->client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     /** Le client accepte l'autre date proposée par le garage (D14) : le rendez-vous y passe, confirmé. */
     public static function accepterProposition(Appointment $rdv, ?int $attendue = null): Appointment
     {
-        return self::sousVerrou(function () use ($rdv, $attendue) {
+        return self::annoncer('proposition_acceptee', self::sousVerrou(function () use ($rdv, $attendue) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             $proposition = self::propositionOuverte($rdv, $attendue);
 
@@ -196,13 +199,13 @@ final class TransitionRendezVous
             $rdv->client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     /** Le client refuse l'autre date : il garde sa date d'origine, EN ATTENTE, et le garage le recontacte. */
     public static function refuserProposition(Appointment $rdv, ?int $attendue = null): Appointment
     {
-        return self::sousVerrou(function () use ($rdv, $attendue) {
+        return self::annoncer('proposition_refusee', self::sousVerrou(function () use ($rdv, $attendue) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             $proposition = self::propositionOuverte($rdv, $attendue);
 
@@ -215,7 +218,7 @@ final class TransitionRendezVous
             $rdv->client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     // ------------------------------------------------------------------------------------------------ garage
@@ -232,7 +235,7 @@ final class TransitionRendezVous
     {
         self::verifierVehicule($vehicule, $client);
 
-        return self::sousVerrou(function () use ($auteur, $client, $service, $vehicule, $adresse, $debut, $duree, $fraisCents, $notesClient, $notesInternes, $forcer) {
+        return self::annoncer('pris_par_garage', self::sousVerrou(function () use ($auteur, $client, $service, $vehicule, $adresse, $debut, $duree, $fraisCents, $notesClient, $notesInternes, $forcer) {
             $service = Service::query()->findOrFail($service->getKey());
             self::verifierHoraireGarage($service, $debut, $duree, $service->buffer_minutes, null, $forcer);
 
@@ -262,13 +265,13 @@ final class TransitionRendezVous
             $client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     /** @param  ?string  $empreinte  la version que le garage a vue (Appointment::empreinte) */
     public static function accepter(Appointment $rdv, User $auteur, ?string $empreinte = null): Appointment
     {
-        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $empreinte) {
+        return self::annoncer('accepte', self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $empreinte) {
             self::verifierVersion($rdv, $empreinte);
 
             if ($rdv->status !== StatutRendezVous::EnAttente) {
@@ -280,28 +283,28 @@ final class TransitionRendezVous
             }
 
             self::changerStatut($rdv, $auteur, 'accepte', StatutRendezVous::Confirme);
-        });
+        }));
     }
 
     /** Refus d'un rendez-vous en attente, avec un motif montré au client (et envoyé par courriel à l'étape 6). */
     public static function refuser(Appointment $rdv, User $auteur, string $motif): Appointment
     {
-        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $motif) {
+        return self::annoncer('refuse', self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $motif) {
             if ($rdv->status !== StatutRendezVous::EnAttente) {
                 throw new TransitionInterdite;
             }
 
             self::changerStatut($rdv, $auteur, 'refuse', StatutRendezVous::Refuse, ['status_reason' => $motif]);
-        });
+        }));
     }
 
     /** Le garage annule, quel que soit le délai (§ 5 : « toujours ») ; motif montré au client. */
     public static function annulerParGarage(Appointment $rdv, User $auteur, string $motif): Appointment
     {
-        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $motif) {
+        return self::annoncer('annule_par_garage', self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $motif) {
             self::retirerPropositions($rdv);
             self::changerStatut($rdv, $auteur, 'annule_par_garage', StatutRendezVous::Annule, ['status_reason' => $motif]);
-        });
+        }));
     }
 
     /**
@@ -310,7 +313,7 @@ final class TransitionRendezVous
      */
     public static function terminer(Appointment $rdv, User $auteur, ?int $kilometrage, bool $vidangeFaite): Appointment
     {
-        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $kilometrage, $vidangeFaite) {
+        return self::annoncer('termine', self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $kilometrage, $vidangeFaite) {
             if ($rdv->status !== StatutRendezVous::Confirme) {
                 throw new TransitionInterdite('Seul un rendez-vous confirmé peut être marqué terminé : acceptez-le d\'abord.');
             }
@@ -337,7 +340,7 @@ final class TransitionRendezVous
             $vehicule?->save();
             self::changerStatut($rdv, $auteur, 'termine', StatutRendezVous::Termine, ['mileage_at_service' => $kilometrage], $champs === [] ? null : ['vehicule' => $champs]);
             $rdv->client?->noterActivite(); // terminé = activité du client (modélisation § 2.5)
-        });
+        }));
     }
 
     public static function marquerAbsent(Appointment $rdv, User $auteur): Appointment
@@ -369,7 +372,11 @@ final class TransitionRendezVous
     {
         self::verifierVehicule($v['vehicule'], $rdv->client);
 
-        return self::sousVerrou(function () use ($rdv, $auteur, $v, $mode, $forcer, $empreinte) {
+        $evenement = null;
+
+        return self::annoncer(function () use (&$evenement) {
+            return $evenement;
+        }, self::sousVerrou(function () use ($rdv, $auteur, $v, $mode, $forcer, $empreinte, &$evenement) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             $service = Service::query()->findOrFail($v['service']->getKey());
             self::verifierVersion($rdv, $empreinte);
@@ -456,16 +463,22 @@ final class TransitionRendezVous
             }
 
             self::consigner($rdv, $auteur, $proposer ? 'propose' : 'modifie_par_garage', $avant, $vers, $details);
+            // Le client est avisé d'une autre date proposée, ou d'un changement qui le concerne (jamais des notes internes).
+            $evenement = match (true) {
+                $proposer => 'propose',
+                array_intersect($champs, self::CHAMPS_VUS_PAR_LE_CLIENT) !== [] => 'deplace_par_garage',
+                default => null,
+            };
             $rdv->client->noterActivite();
 
             return $rdv;
-        });
+        }));
     }
 
     /** Le garage retire sa proposition : le rendez-vous garde sa date d'origine et son statut d'avant (revue Pat, L5). */
     public static function retirerProposition(Appointment $rdv, User $auteur): Appointment
     {
-        return self::sousVerrou(function () use ($rdv, $auteur) {
+        return self::annoncer('proposition_retiree', self::sousVerrou(function () use ($rdv, $auteur) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             self::propositionOuverte($rdv);
 
@@ -476,7 +489,7 @@ final class TransitionRendezVous
             self::changerStatut($rdv, $auteur, 'proposition_retiree', $vers);
 
             return $rdv;
-        });
+        }));
     }
 
     // ------------------------------------------------------------------------------------------------ système
@@ -489,9 +502,10 @@ final class TransitionRendezVous
     {
         $ids = AppointmentProposal::query()->where('status', 'en_attente')->where('starts_at', '<=', now())->pluck('appointment_id')->unique();
         $nombre = 0;
+        $aAviser = [];
 
         foreach ($ids as $id) {
-            $nombre += self::sousVerrou(function () use ($id) {
+            $nombre += self::sousVerrou(function () use ($id, &$aAviser) {
                 $rdv = Appointment::query()->lockForUpdate()->find($id);
                 $ouvertes = AppointmentProposal::query()->where('appointment_id', $id)->where('status', 'en_attente')->where('starts_at', '<=', now())->get();
 
@@ -506,16 +520,33 @@ final class TransitionRendezVous
                 if ($rdv && $rdv->status === StatutRendezVous::Proposition) {
                     $rdv->forceFill(['status' => StatutRendezVous::EnAttente])->save();
                     self::consigner($rdv, null, 'proposition_expiree', StatutRendezVous::Proposition, StatutRendezVous::EnAttente, null, 'systeme');
+                    $aAviser[] = $rdv;
                 }
 
                 return $ouvertes->count();
             });
         }
 
+        foreach ($aAviser as $rdv) {
+            Avis::rendezVous('proposition_expiree', $rdv);
+        }
+
         return $nombre;
     }
 
     // ------------------------------------------------------------------------------------------------ outils
+
+    /** Après la transaction (jamais avant : une action annulée n'avise personne), l'avis de l'événement (§ 7). */
+    private static function annoncer(string|callable $evenement, Appointment $rdv): Appointment
+    {
+        $nom = is_callable($evenement) ? $evenement($rdv) : $evenement;
+
+        if ($nom !== null) {
+            Avis::rendezVous($nom, $rdv);
+        }
+
+        return $rdv;
+    }
 
     private static function verifierVersion(Appointment $rdv, ?string $empreinte): void
     {

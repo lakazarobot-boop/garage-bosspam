@@ -59,6 +59,7 @@
                 <li>Réservation au moins <strong class="text-texte">{{ $r['rdv.preavis_minimal_heures'] }} h</strong> à l'avance, au plus <strong class="text-texte">{{ $r['rdv.horizon_jours'] }} jours</strong>.</li>
                 <li>Créneaux proposés toutes les <strong class="text-texte">{{ Format::duree($r['rdv.pas_minutes']) }}</strong>.</li>
                 <li>Au plus <strong class="text-texte">{{ $r['rdv.plafond_a_venir'] }} rendez-vous à venir</strong> par client en ligne.</li>
+                <li>Rappel par courriel la veille, à <strong class="text-texte">{{ \App\Support\Format::heureCourte($r['rappels.heure_veille']) }}</strong>.</li>
             </ul>
             <p><a href="{{ route('garage.parametres.regles') }}" class="inline-flex min-h-11 items-center gap-1 font-semibold text-marque underline underline-offset-4">Modifier <x-icone nom="chevron-right" class="size-4" /></a></p>
         </article>

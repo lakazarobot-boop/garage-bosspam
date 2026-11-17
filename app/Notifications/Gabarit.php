@@ -12,8 +12,15 @@ final class Gabarit
 {
     public static function message(string $sujet, string $salutation): MailMessage
     {
-        return (new MailMessage)
-            ->subject($sujet.' — '.reglage('garage.nom'))
+        $message = (new MailMessage)
+            ->subject($sujet.' — '.reglage('garage.nom'));
+
+        // Les réponses vont à la boîte du garage (réglage), même si l'expéditeur technique est une autre adresse.
+        if (filter_var(reglage('garage.courriel'), FILTER_VALIDATE_EMAIL)) {
+            $message->replyTo(reglage('garage.courriel'), reglage('garage.nom'));
+        }
+
+        return $message
             ->greeting($salutation)
             ->salutation("À bientôt,\n\n".self::texte(reglage('garage.nom')).' · '.self::texte(reglage('garage.telephone')));
     }

@@ -48,6 +48,9 @@
                        class="flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold {{ $actif ? 'bg-pastille text-marque' : 'text-texte-2 hover:bg-section hover:text-texte' }}">
                         <x-icone :nom="$element['icone']" />
                         {{ $element['libelle'] }}
+                        @if ($element['route'] === 'garage.avis' && ($nonLus = $utilisateur->unreadNotifications()->count()) > 0)
+                            <span class="ml-auto rounded-full bg-marque px-2 text-sm font-bold text-white">{{ $nonLus }}<span class="sr-only"> non {{ $nonLus > 1 ? 'lus' : 'lu' }}</span></span>
+                        @endif
                     </a>
                 @endforeach
             </nav>
