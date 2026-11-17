@@ -5,10 +5,30 @@
         <p class="text-texte-2">{{ ucfirst(now()->locale('fr_CA')->isoFormat('dddd D MMMM YYYY')) }}</p>
     </div>
 
+    @if ($routeDuJour !== null)
+        @include('garage._route-du-jour')
+    @endif
+
     <div class="grid gap-6 md:grid-cols-2">
+        @if ($aTraiter !== null)
+            @php($total = $aTraiter['rendez_vous'] + $aTraiter['demandes'])
+            <a href="{{ route('garage.a-traiter') }}" class="block space-y-3 rounded-2xl border bg-carte p-6 shadow-douce hover:border-marque {{ $total > 0 ? 'border-attente' : 'border-separateur' }}">
+                <span class="flex items-center gap-3">
+                    <span class="flex size-11 items-center justify-center rounded-xl {{ $total > 0 ? 'bg-attente-fond text-attente' : 'bg-pastille text-marque' }}"><x-icone nom="inbox" /></span>
+                    <span class="text-lg font-bold">À traiter</span>
+                </span>
+                <span class="block text-texte-2">
+                    @if ($total === 0)
+                        Rien en attente de votre réponse.
+                    @else
+                        <strong class="text-texte">{{ $aTraiter['rendez_vous'] }}</strong> rendez-vous en attente · <strong class="text-texte">{{ $aTraiter['demandes'] }}</strong> {{ $aTraiter['demandes'] > 1 ? 'demandes' : 'demande' }} du site
+                    @endif
+                    @if ($aTraiter['propositions'] > 0)<span class="block">{{ $aTraiter['propositions'] }} autre{{ $aTraiter['propositions'] > 1 ? 's' : '' }} date{{ $aTraiter['propositions'] > 1 ? 's' : '' }} proposée{{ $aTraiter['propositions'] > 1 ? 's' : '' }}, en attente du client.</span>@endif
+                </span>
+                <span class="inline-flex items-center gap-1 font-semibold text-marque">Ouvrir <x-icone nom="chevron-right" class="size-4" /></span>
+            </a>
+        @endif
         @foreach ([
-            ['route', 'La route du jour', 'Vos rendez-vous d\'aujourd\'hui dans l\'ordre, avec l\'adresse et l\'itinéraire.', 4],
-            ['inbox', 'À traiter', 'Demandes de visiteurs, rendez-vous en attente, modifications des clients.', 4],
             ['calendar-days', 'Cette semaine', 'Le résumé de votre semaine et les créneaux libres.', 5],
         ] as [$icone, $titre, $texte, $etape])
             <article class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">

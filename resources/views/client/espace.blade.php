@@ -8,6 +8,14 @@
         @include('client._prendre-rendez-vous')
     </div>
 
+    @foreach ($propositions as $rdv)
+        <a href="{{ route('client.rendez-vous.show', $rdv->ref) }}" class="flex items-start gap-3 rounded-2xl border-2 border-proposition bg-proposition-fond p-5 hover:bg-pastille">
+            <x-icone nom="calendar-range" class="mt-0.5 shrink-0 text-proposition" />
+            <span><span class="block font-bold text-proposition">Le garage vous propose une autre date</span>
+                <span class="block text-texte">pour votre rendez-vous du {{ Format::date($rdv->starts_at) }} ({{ $rdv->service->name }}). Répondez ici.</span></span>
+        </a>
+    @endforeach
+
     <section aria-labelledby="titre-prochain" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
         <h2 id="titre-prochain" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calendar-days" class="text-marque" /> Prochain rendez-vous</h2>
         @if ($prochain)

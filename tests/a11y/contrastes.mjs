@@ -25,8 +25,9 @@ const parcours = [
              '/garage/services', '/garage/services/nouveau', '/garage/services/changement-d-huile/modifier',
              '/garage/parametres', '/garage/parametres/garage', '/garage/parametres/heures', '/garage/fermetures',
              '/garage/parametres/rendez-vous', '/garage/parametres/frais-et-taxes', '/garage/calendrier',
-             '/garage/demandes', 'DEMANDE', 'FICHE_DEMO'] },
-    { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients', '/garage/fermetures', '/garage/calendrier'] },
+             '/garage/demandes', 'DEMANDE', 'FICHE_DEMO',
+             '/garage/a-traiter', '/garage/rendez-vous', '/garage/rendez-vous?periode=tous', '/garage/rendez-vous/nouveau', 'RDV_NOUVEAU', 'RDV_GARAGE', 'RDV_MODIFIER'] },
+    { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients', '/garage/fermetures', '/garage/calendrier', '/garage/a-traiter'] },
     { compte: { porte: 'client', email: 'client.demo@garagebosspam.test', motDePasse: env.CLIENT_DEMO_PASSWORD },
       pages: ['/mon-espace', '/mon-espace/profil', '/mon-espace/vehicules', '/mon-espace/vehicules/nouveau', 'VEHICULE_CLIENT', 'VEHICULE_MODIFIER',
               '/mon-espace/rendez-vous', 'RDV_CLIENT', 'RESA_SERVICE', 'RESA_VEHICULE', 'RESA_ADRESSE', 'RESA_DATE', 'RESA_RECAP'] },
@@ -63,6 +64,10 @@ async function resoudre(page, etiquette) {
         case 'VEHICULE_CLIENT': return lienDe(page, '/mon-espace/vehicules', 'main a[href*="/mon-espace/vehicules/VH-"]');
         case 'VEHICULE_MODIFIER': { const v = await lienDe(page, '/mon-espace/vehicules', 'main a[href*="/mon-espace/vehicules/VH-"]'); return v ? v + '/modifier' : null; }
         case 'RDV_CLIENT': return lienDe(page, '/mon-espace/rendez-vous', 'main a[href*="/mon-espace/rendez-vous/RDV-"]');
+        // Étape 4 : formulaire du garage pour le client démo, fiche d'un rendez-vous et sa modification.
+        case 'RDV_NOUVEAU': return lienDe(page, '/garage/rendez-vous/nouveau?q=client.demo', 'main ul a[href*="client=CL-"]');
+        case 'RDV_GARAGE': return lienDe(page, '/garage/rendez-vous?periode=tous', 'main ul a[href*="/garage/rendez-vous/RDV-"]');
+        case 'RDV_MODIFIER': { const r = await lienDe(page, '/garage/rendez-vous?periode=tous', 'main ul a[href*="/garage/rendez-vous/RDV-"]'); return r ? r + '/modifier' : null; }
         // Parcours de réservation : chaque étape se remplit depuis la page de la précédente (rien n'est réservé).
         case 'RESA_SERVICE': await page.goto(base + '/mon-espace/rendez-vous/nouveau', { waitUntil: 'networkidle' }); return new URL(page.url()).pathname;
         case 'RESA_VEHICULE': await page.check('input[name=service]:not([disabled])'); return soumettre(page);

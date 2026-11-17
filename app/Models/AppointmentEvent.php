@@ -22,4 +22,39 @@ class AppointmentEvent extends Model
     {
         return $this->belongsTo(Appointment::class);
     }
+
+    /** Le membre du personnel, quand l'acteur est le garage (sinon null). */
+    public function personnel(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'actor_id');
+    }
+
+    public function libelle(): string
+    {
+        return match ($this->action) {
+            'cree' => $this->actor_type === 'garage' ? 'Pris par le garage' : 'Réservé par le client',
+            'modifie_par_client' => 'Modifié par le client',
+            'annule_par_client' => 'Annulé par le client',
+            'accepte' => 'Accepté',
+            'refuse' => 'Refusé',
+            'annule_par_garage' => 'Annulé par le garage',
+            'modifie_par_garage' => 'Modifié par le garage',
+            'propose' => 'Autre date proposée',
+            'proposition_acceptee' => 'Autre date acceptée par le client',
+            'proposition_refusee' => 'Autre date refusée par le client',
+            'proposition_expiree' => 'Autre date restée sans réponse',
+            'termine' => 'Terminé',
+            'absent' => 'Client absent',
+            default => $this->action,
+        };
+    }
+
+    public function auteur(): string
+    {
+        return match ($this->actor_type) {
+            'garage' => $this->personnel?->name ?? 'Le garage',
+            'client' => 'Le client',
+            default => 'Automatique',
+        };
+    }
 }

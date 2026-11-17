@@ -123,6 +123,91 @@ final class CalculCreneaux
         return $occupations;
     }
 
+    /**
+     * Contrôle d'un horaire choisi par le GARAGE (décision du créateur, 2026-11-17 : « souple, avec alerte ») :
+     * ni préavis ni horizon. Jour fermé, hors des heures, période bloquée ou service suspendu donnent des ALERTES,
+     * que le garage peut confirmer. Un autre rendez-vous, ou une date proposée en attente, donne un CONFLIT : refusé.
+     *
+     * @return array{conflit: ?string, alertes: list<string>}
+     */
+    public static function controleGarage(Service $service, CarbonInterface $debut, int $duree, int $battement, ?Appointment $exclu = null): array
+    {
+        $debut = Carbon::instance($debut);
+        $fin = $debut->copy()->addMinutes($duree);
+        $finOccupee = $fin->copy()->addMinutes($battement);
+        $avecRoute = $debut->copy()->subMinutes(self::BATTEMENT_MAX);
+
+        $conflit = null;
+        $autre = Appointment::query()->quiRetiennent()
+            ->where('starts_at', '<', $finOccupee)->where('ends_at', '>', $avecRoute)
+            ->when($exclu, fn ($q) => $q->whereKeyNot($exclu->getKey()))
+            ->orderBy('starts_at')->get(['id', 'ref', 'starts_at', 'ends_at', 'buffer_minutes'])
+            ->first(fn (Appointment $rdv) => $debut->lt($rdv->finOccupee()) && $rdv->starts_at->lt($finOccupee));
+
+        if ($autre) {
+            $conflit = $autre->ref.' ('.Format::date($autre->starts_at).', '.Format::heureRonde($autre->starts_at).')';
+        } else {
+            $proposition = AppointmentProposal::query()->where('status', 'en_attente')
+                ->whereHas('appointment', fn ($q) => $q->quiRetiennent())
+                ->where('starts_at', '<', $finOccupee)->where('ends_at', '>', $avecRoute)
+                ->when($exclu, fn ($q) => $q->where('appointment_id', '!=', $exclu->getKey()))
+                ->with('appointment:id,ref,buffer_minutes')->orderBy('starts_at')->get()
+                ->first(fn (AppointmentProposal $p) => $debut->lt($p->ends_at->copy()->addMinutes($p->appointment?->buffer_minutes ?? 0)) && $p->starts_at->lt($finOccupee));
+
+            if ($proposition) {
+                $conflit = 'la date proposée pour '.$proposition->appointment->ref.' ('.Format::date($proposition->starts_at).', '.Format::heureRonde($proposition->starts_at).')';
+            }
+        }
+
+        $alertes = [];
+        $parJour = HeuresOuverture::parJour();
+        $plages = HeuresOuverture::plagesLe($debut, $parJour);
+
+        if ($plages === []) {
+            $alertes[] = 'Le garage est fermé le '.$debut->copy()->locale('fr_CA')->isoFormat('dddd').'.';
+        } elseif (! collect($plages)->contains(fn (array $plage) => $debut->gte($plage[0]) && $fin->lte($plage[1]))) {
+            $alertes[] = 'En dehors des heures d\'ouverture de ce jour-là ('.HeuresOuverture::texte($parJour[$debut->isoWeekday()]).').';
+        }
+
+        foreach (BlockedPeriod::query()->where('starts_at', '<', $finOccupee)->where('ends_at', '>', $debut)->orderBy('starts_at')->get() as $periode) {
+            $alertes[] = 'Pendant une période bloquée : '.$periode->libelle().'.';
+        }
+
+        if ($service->estSuspendu($debut)) {
+            $alertes[] = 'Le service « '.$service->name.' » est suspendu jusqu\'au '.Format::date($service->suspended_until).'.';
+        }
+
+        return ['conflit' => $conflit, 'alertes' => $alertes];
+    }
+
+    /**
+     * Heures libres d'un jour pour le GARAGE (aide à la saisie) : dans les heures d'ouverture, sans préavis ni
+     * horizon, par le pas réglé ; à venir seulement.
+     *
+     * @return list<Carbon>
+     */
+    public static function heuresLibresPourGarage(int $duree, int $battement, CarbonInterface $jour, ?Appointment $exclu = null): array
+    {
+        $jour = Carbon::instance($jour)->startOfDay();
+        $occupations = self::occupations($jour, $jour->copy()->addDay(), $exclu);
+        $pas = (int) reglage('rdv.pas_minutes');
+        $libres = [];
+
+        foreach (HeuresOuverture::plagesLe($jour) as [$ouverture, $fermeture]) {
+            for ($candidat = $ouverture->copy(); $candidat->copy()->addMinutes($duree)->lte($fermeture); $candidat->addMinutes($pas)) {
+                if ($candidat->lte(now())) {
+                    continue;
+                }
+
+                if (! self::chevauche($candidat, $candidat->copy()->addMinutes($duree + $battement), $occupations)) {
+                    $libres[] = $candidat->copy();
+                }
+            }
+        }
+
+        return $libres;
+    }
+
     /** @param  list<array{0: Carbon, 1: Carbon}>  $occupations */
     private static function chevauche(Carbon $debut, Carbon $fin, array $occupations): bool
     {

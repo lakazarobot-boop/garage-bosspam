@@ -20,6 +20,7 @@ use App\Http\Controllers\Garage\JournalController;
 use App\Http\Controllers\Garage\MotDePasseController as MotDePasseGarage;
 use App\Http\Controllers\Garage\ParametresController;
 use App\Http\Controllers\Garage\PhotoController as PhotoGarage;
+use App\Http\Controllers\Garage\RendezVousController as RendezVousGarage;
 use App\Http\Controllers\Garage\ServiceController;
 use App\Http\Controllers\Garage\TableauDeBordController;
 use App\Http\Controllers\Public\DemandeController as DemandePublique;
@@ -98,6 +99,8 @@ Route::middleware(['auth:client', 'client.actif', 'auth.session'])->group(functi
         Route::get('/rendez-vous/{rdv}', [RendezVousClient::class, 'show'])->name('rendez-vous.show');
         Route::get('/rendez-vous/{rdv}/modifier', [ReservationController::class, 'modifier'])->name('reservation.modifier');
         Route::post('/rendez-vous/{rdv}/annuler', [RendezVousClient::class, 'annuler'])->name('rendez-vous.annuler');
+        Route::post('/rendez-vous/{rdv}/proposition/accepter', [RendezVousClient::class, 'accepterProposition'])->name('rendez-vous.proposition.accepter');
+        Route::post('/rendez-vous/{rdv}/proposition/refuser', [RendezVousClient::class, 'refuserProposition'])->name('rendez-vous.proposition.refuser');
         Route::get('/reservation/{etape}', [ReservationController::class, 'etape'])
             ->whereIn('etape', ReservationController::ETAPES)->name('reservation.etape');
         Route::post('/reservation/{etape}', [ReservationController::class, 'enregistrer'])
@@ -175,6 +178,23 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::post('/demandes/{demande}/archiver', [DemandeGarage::class, 'archiver'])->name('demandes.archiver');
         });
 
+        // Rendez-vous (cahier M7, étape 4) — droit « Demandes et rendez-vous »
+        Route::middleware('can:rendez_vous')->group(function () {
+            Route::get('/a-traiter', [RendezVousGarage::class, 'aTraiter'])->name('a-traiter');
+            Route::get('/rendez-vous', [RendezVousGarage::class, 'index'])->name('rendez-vous');
+            Route::get('/rendez-vous/nouveau', [RendezVousGarage::class, 'create'])->name('rendez-vous.create');
+            Route::post('/rendez-vous', [RendezVousGarage::class, 'store'])->name('rendez-vous.store');
+            Route::get('/rendez-vous/heures-libres', [RendezVousGarage::class, 'heuresLibres'])->name('rendez-vous.heures-libres');
+            Route::get('/rendez-vous/{rdv}', [RendezVousGarage::class, 'show'])->name('rendez-vous.show');
+            Route::get('/rendez-vous/{rdv}/modifier', [RendezVousGarage::class, 'edit'])->name('rendez-vous.edit');
+            Route::put('/rendez-vous/{rdv}', [RendezVousGarage::class, 'update'])->name('rendez-vous.update');
+            Route::post('/rendez-vous/{rdv}/accepter', [RendezVousGarage::class, 'accepter'])->name('rendez-vous.accepter');
+            Route::post('/rendez-vous/{rdv}/refuser', [RendezVousGarage::class, 'refuser'])->name('rendez-vous.refuser');
+            Route::post('/rendez-vous/{rdv}/annuler', [RendezVousGarage::class, 'annuler'])->name('rendez-vous.annuler');
+            Route::post('/rendez-vous/{rdv}/terminer', [RendezVousGarage::class, 'terminer'])->name('rendez-vous.terminer');
+            Route::post('/rendez-vous/{rdv}/absent', [RendezVousGarage::class, 'absent'])->name('rendez-vous.absent');
+        });
+
         // Photos (véhicules, rendez-vous, demandes) : le contrôleur vérifie le droit selon ce à quoi la photo est jointe
         Route::get('/photos/{photo}', PhotoGarage::class)->name('photo');
 
@@ -214,9 +234,7 @@ Route::prefix('garage')->name('garage.')->group(function () {
 
         // Sections des étapes suivantes
         $sections = [
-            ['a-traiter', 'rendez_vous', 'À traiter', 4, 'Les demandes de visiteurs, les rendez-vous en attente et les modifications des clients.'],
             ['calendrier', 'calendrier', 'Calendrier', 5, 'Vos rendez-vous en vues jour, semaine, mois et liste, avec glisser-déposer.'],
-            ['rendez-vous', 'rendez_vous', 'Rendez-vous', 4, 'Accepter, refuser, modifier, proposer une autre date, terminer.'],
         ];
 
         foreach ($sections as [$chemin, $capacite, $titre, $etape, $texte]) {

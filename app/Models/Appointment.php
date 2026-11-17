@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -49,7 +50,7 @@ class Appointment extends Model
     /** @return BelongsTo<Client, $this> */
     public function client(): BelongsTo
     {
-        return $this->belongsTo(Client::class);
+        return $this->belongsTo(Client::class)->withTrashed(); // un client à la corbeille garde son nom sur ses rendez-vous
     }
 
     /** @return BelongsTo<Vehicle, $this> */
@@ -91,6 +92,46 @@ class Appointment extends Model
     public function scopeAVenir(Builder $requete): void
     {
         $requete->where('starts_at', '>=', now())->quiRetiennent()->orderBy('starts_at');
+    }
+
+    /** L'autre date proposée par le garage qui attend la réponse du client (D14). */
+    public function propositionEnAttente(): HasOne
+    {
+        return $this->hasOne(AppointmentProposal::class)->ofMany(['id' => 'max'], fn ($q) => $q->where('status', 'en_attente'));
+    }
+
+    /** @return HasOne<AppointmentEvent, $this> */
+    public function dernierEvenement(): HasOne
+    {
+        return $this->hasOne(AppointmentEvent::class)->latestOfMany();
+    }
+
+    /**
+     * Lien d'itinéraire vers l'adresse (« la route du jour », modélisation § 8). Google Maps marche sur iPhone et
+     * Android ; l'adresse n'est transmise à Google que si le garagiste touche le lien.
+     */
+    public function lienItineraire(): string
+    {
+        return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($this->address_line.', '.$this->city.', QC '.$this->postal_code);
+    }
+
+    public function dureeMinutes(): int
+    {
+        return (int) $this->starts_at->diffInMinutes($this->ends_at);
+    }
+
+    /**
+     * Pourquoi ce rendez-vous attend le garage (boîte « À traiter ») : d'après la dernière ligne de son journal.
+     * Charger `dernierEvenement` avant, pour une liste.
+     */
+    public function raisonATraiter(): string
+    {
+        return match ($this->dernierEvenement?->action) {
+            'modifie_par_client' => 'Modifié par le client',
+            'proposition_refusee' => 'Autre date refusée',
+            'proposition_expiree' => 'Autre date restée sans réponse',
+            default => 'Nouvelle réservation',
+        };
     }
 
     /** Fin du créneau retenu, temps de route compris. */

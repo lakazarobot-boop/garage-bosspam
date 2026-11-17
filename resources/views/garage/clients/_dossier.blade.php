@@ -1,5 +1,6 @@
 {{-- Dossier du client vu par le garage (cahier M3) : véhicules et entretien, rendez-vous, demandes.
-     Lecture seule à l'étape 3 ; le garage agira sur les rendez-vous à l'étape 4. --}}
+     Étape 4 : chaque rendez-vous ouvre sa fiche, et le garage prend un rendez-vous pour ce client
+     (droit « Demandes et rendez-vous »). --}}
 @php use App\Support\Format; @endphp
 <div class="grid gap-6 lg:grid-cols-2">
     <section aria-labelledby="titre-vehicules" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
@@ -26,18 +27,33 @@
                 @endif
             </article>
         @empty
-            <p class="text-texte-2">Aucun véhicule. Le client les ajoute dans son espace.</p>
+            <p class="text-texte-2">Aucun véhicule. Le client les ajoute dans son espace ; le garage peut en ajouter un en prenant un rendez-vous.</p>
         @endforelse
     </section>
 
     <section aria-labelledby="titre-rendez-vous" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
-        <h2 id="titre-rendez-vous" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calendar-check" class="text-marque" /> Rendez-vous</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titre-rendez-vous" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calendar-check" class="text-marque" /> Rendez-vous</h2>
+            @can('rendez_vous')
+                @if ($client->status->value !== 'desactive' && ! $client->trashed())
+                    <x-bouton variante="secondaire" href="{{ route('garage.rendez-vous.create', ['client' => $client->ref]) }}" class="px-4"><x-icone nom="plus" /> Prendre un rendez-vous</x-bouton>
+                @endif
+            @endcan
+        </div>
         @forelse ($rendezVous as $rdv)
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-separateur pb-3 last:border-0">
-                <span><span class="block font-semibold">{{ ucfirst(Format::date($rdv->starts_at)) }}, {{ Format::heureRonde($rdv->starts_at) }}</span>
-                    <span class="block text-texte-2">{{ $rdv->service->name }}@if ($rdv->vehicle) · {{ $rdv->vehicle->nom() }}@endif · {{ $rdv->ref }}</span></span>
-                <x-pastille :etat="$rdv->status" />
-            </div>
+            @can('rendez_vous')
+                <a href="{{ route('garage.rendez-vous.show', $rdv) }}" class="flex flex-wrap items-center justify-between gap-2 border-b border-separateur pb-3 last:border-0 hover:bg-section">
+                    <span><span class="block font-semibold text-marque">{{ ucfirst(Format::date($rdv->starts_at)) }}, {{ Format::heureRonde($rdv->starts_at) }}</span>
+                        <span class="block text-texte-2">{{ $rdv->service->name }}@if ($rdv->vehicle) · {{ $rdv->vehicle->nom() }}@endif · {{ $rdv->ref }}</span></span>
+                    <x-pastille :etat="$rdv->status" />
+                </a>
+            @else
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-separateur pb-3 last:border-0">
+                    <span><span class="block font-semibold">{{ ucfirst(Format::date($rdv->starts_at)) }}, {{ Format::heureRonde($rdv->starts_at) }}</span>
+                        <span class="block text-texte-2">{{ $rdv->service->name }}@if ($rdv->vehicle) · {{ $rdv->vehicle->nom() }}@endif · {{ $rdv->ref }}</span></span>
+                    <x-pastille :etat="$rdv->status" />
+                </div>
+            @endcan
         @empty
             <p class="text-texte-2">Aucun rendez-vous pour l'instant.</p>
         @endforelse

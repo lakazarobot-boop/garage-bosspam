@@ -222,8 +222,10 @@ class ReservationTest extends TestCase
             'action' => 'ajouter', 'nouveau_make' => 'Honda', 'nouveau_model' => 'Civic', 'nouveau_year' => '', 'nouveau_mileage' => '45 000',
         ])->assertRedirect(route('client.reservation.etape', 'adresse'));
 
-        $civic = $this->client->vehicles()->where('model', 'Civic')->sole();
-        $this->assertSame(45_000, $civic->mileage);
+        // Celui qui vient d'être ajouté : la fabrique tire parfois, elle aussi, une Civic (jamais chercher par le modèle).
+        $civic = $this->client->vehicles()->whereKeyNot($this->vehicule->id)->sole();
+        $this->assertSame(['Honda', 'Civic', 45_000], [$civic->make, $civic->model, $civic->mileage]);
+        $this->assertSame(2, $this->client->vehicles()->count());
         $this->assertSame($civic->ref, session('reservation')['vehicule']);
     }
 

@@ -19,6 +19,7 @@ class EspaceController extends Controller
             'client' => $client,
             'prochain' => $aVenir->first(),
             'enAttente' => $aVenir->where('status', StatutRendezVous::EnAttente)->values(),
+            'propositions' => $aVenir->where('status', StatutRendezVous::Proposition)->values(),
             'vehicules' => $client->vehicles()->get(),
             'plafondAtteint' => $aVenir->count() >= (int) reglage('rdv.plafond_a_venir'),
         ]);
