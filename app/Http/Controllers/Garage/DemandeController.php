@@ -62,7 +62,9 @@ class DemandeController extends Controller
             return back()->with('erreur', 'Une ancienne fiche supprimée porte ce courriel : demandez au propriétaire de la récupérer avant de convertir la demande.');
         }
 
-        $client = DB::transaction(function () use ($demande, $auteur) {
+        $ajouterVehicule = $request->boolean('ajouter_vehicule');
+
+        $client = DB::transaction(function () use ($demande, $auteur, $ajouterVehicule) {
             $client = Client::withTrashed()->where('email', $demande->email)->first();
             $nouveau = $client === null;
 
@@ -78,7 +80,8 @@ class DemandeController extends Controller
                 Journal::consigner($auteur, ActionJournal::ClientCree, $client, ['demande' => $demande->ref]);
             }
 
-            if ($demande->vehicle_make && $demande->vehicle_model) {
+            // Fiche existante : le véhicule tapé par un visiteur n'y entre que si le garage le coche (revue Pat, D1).
+            if ($demande->vehicle_make && $demande->vehicle_model && ($nouveau || $ajouterVehicule)) {
                 $client->vehicles()->firstOrCreate(
                     ['make' => $demande->vehicle_make, 'model' => $demande->vehicle_model, 'year' => $demande->vehicle_year],
                 );

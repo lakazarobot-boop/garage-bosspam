@@ -118,10 +118,19 @@ class VehiculesEtProfilTest extends TestCase
         $vehicule = Vehicle::factory()->for($this->client)->create();
         $this->actingAs($this->client, 'client');
 
-        $heic = UploadedFile::fake()->createWithContent('IMG_0001.HEIC', $this->entete('heic'));
+        // De VRAIS fichiers : UploadedFile::fake() devine le type d'après le NOM, et ferait passer n'importe quoi
+        // (revue Pat, D7). Ici, finfo lit le contenu, comme en vrai.
+        $heic = $this->vraiFichier('IMG_0001.HEIC', $this->entete('heic'));
         $this->post(route('client.vehicules.photos', $vehicule->ref), ['photos' => [UploadedFile::fake()->image('voyant.jpg'), $heic]])
             ->assertSessionHasNoErrors();
 
+        $this->assertSame(2, $vehicule->photos()->count());
+        $this->assertSame('image/heic', $vehicule->photos()->where('mime', '!=', 'image/jpeg')->sole()->mime);
+
+        foreach ([['IMG_0002.HEIC', '<html><script>alert(1)</script></html>'], ['voyant.jpg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], ['photo.php', '<?php echo 1;']] as [$nom, $contenu]) {
+            $this->post(route('client.vehicules.photos', $vehicule->ref), ['photos' => [$this->vraiFichier($nom, $contenu)]])
+                ->assertSessionHasErrors('photos.0', null, 'photos');
+        }
         $this->assertSame(2, $vehicule->photos()->count());
         $jpeg = $vehicule->photos()->where('mime', 'image/jpeg')->sole();
         Storage::disk('local')->assertExists($jpeg->path);
@@ -208,6 +217,14 @@ class VehiculesEtProfilTest extends TestCase
     private function photoSur(Vehicle $vehicule): Attachment
     {
         return PiecesJointes::enregistrer(UploadedFile::fake()->image('photo.jpg'), $vehicule);
+    }
+
+    private function vraiFichier(string $nom, string $contenu): UploadedFile
+    {
+        $chemin = tempnam(sys_get_temp_dir(), 'pj');
+        file_put_contents($chemin, $contenu);
+
+        return new UploadedFile($chemin, $nom, null, null, true);
     }
 
     /** En-tête minimal d'un fichier HEIC (boîte « ftyp » + marque « heic ») : assez pour que finfo le reconnaisse. */

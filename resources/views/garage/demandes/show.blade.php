@@ -47,6 +47,20 @@
                     @csrf
                     @if ($clientExistant && ! $clientExistant->trashed())
                         <p class="text-texte-2">Un client a déjà ce courriel : <a href="{{ route('garage.clients.show', $clientExistant) }}" class="font-semibold text-marque underline underline-offset-4">{{ $clientExistant->nomComplet() }} ({{ $clientExistant->ref }})</a>. La demande lui sera rattachée.</p>
+                        @php($ecarts = array_filter([
+                            mb_strtolower($clientExistant->nomComplet()) !== mb_strtolower($demande->nomComplet()) ? 'le nom (« '.$demande->nomComplet().' » dans la demande)' : null,
+                            $clientExistant->phone && $clientExistant->phone !== $demande->phone ? 'le téléphone ('.$demande->phone.' dans la demande)' : null,
+                        ]))
+                        @if ($ecarts)
+                            <p class="flex items-start gap-2 rounded-xl bg-attente-fond px-4 py-3 text-attente"><x-icone nom="circle-alert" class="mt-0.5 shrink-0" />
+                                <span>Attention, la fiche diffère par {{ implode(' et ', $ecarts) }}. Vérifiez auprès du client avant de rattacher : quelqu'un a pu taper son courriel.</span></p>
+                        @endif
+                        @if ($demande->vehicule())
+                            <label class="flex min-h-11 items-start gap-3">
+                                <input type="checkbox" name="ajouter_vehicule" value="1" class="mt-1 size-5 accent-marque">
+                                <span>Ajouter aussi le véhicule de la demande (« {{ $demande->vehicule() }} ») à sa fiche</span>
+                            </label>
+                        @endif
                         <x-bouton type="submit"><x-icone nom="user-check" /> Rattacher à ce client</x-bouton>
                     @else
                         <p class="text-texte-2">Crée la fiche du client (nom, téléphone, courriel, ville) et son code d'activation{{ $demande->vehicule() ? ', avec son véhicule' : '' }}.</p>

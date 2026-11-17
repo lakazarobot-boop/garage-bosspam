@@ -14,13 +14,16 @@
         <div><dt class="text-sm font-semibold text-texte-3">Véhicule</dt><dd class="font-bold">{{ $rdv->vehicle?->nom() ?? '—' }}</dd></div>
         <div><dt class="text-sm font-semibold text-texte-3">Adresse</dt><dd class="font-bold">{{ $rdv->address_line }}, {{ $rdv->city }} {{ $rdv->postal_code }}</dd><dd class="text-texte-2">{{ $rdv->travel_zone->libelle() }}</dd></div>
         <div><dt class="text-sm font-semibold text-texte-3">Durée prévue</dt><dd class="font-bold">de {{ Format::heureRonde($rdv->starts_at) }} à {{ Format::heureRonde($rdv->ends_at) }} environ</dd></div>
-        <div><dt class="text-sm font-semibold text-texte-3">Estimation</dt>
-            <dd class="font-bold">{{ $estimation->prixServiceCents !== null ? Format::montant($estimation->total()) : 'donnée par le garage' }}</dd>
-            <dd class="text-texte-2">Déplacement {{ $rdv->travel_fee_cents === 0 ? 'gratuit' : Format::montant($rdv->travel_fee_cents) }}{{ $rdv->tax_rates ? ' · taxes comprises dans l\'estimation' : '' }}. Paiement sur place.</dd></div>
+
         @if ($rdv->client_notes)
             <div class="sm:col-span-2"><dt class="text-sm font-semibold text-texte-3">Votre mot pour le garage</dt><dd class="whitespace-pre-line">{{ $rdv->client_notes }}</dd></div>
         @endif
     </dl>
+
+    <section aria-labelledby="titre-estimation" class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+        <h2 id="titre-estimation" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calculator" class="text-marque" /> Estimation</h2>
+        @include('client._estimation', ['estimation' => $estimation, 'typePrix' => $rdv->price_type, 'nomService' => $rdv->service->name])
+    </section>
 
     @if ($rdv->photos->isNotEmpty())
         <ul class="grid grid-cols-3 gap-3 sm:grid-cols-6" aria-label="Photos jointes">

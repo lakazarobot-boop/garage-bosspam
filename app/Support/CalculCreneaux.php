@@ -104,7 +104,9 @@ final class CalculCreneaux
             $occupations[] = [$rdv->starts_at->copy(), $rdv->finOccupee()];
         }
 
+        // Seulement les propositions d'un rendez-vous qui retient encore un créneau (revue Pat, E4c).
         $propositions = AppointmentProposal::query()->where('status', 'en_attente')
+            ->whereHas('appointment', fn ($q) => $q->quiRetiennent())
             ->where('starts_at', '<', $fin)->where('ends_at', '>', $avecRoute)
             ->when($exclu, fn ($q) => $q->where('appointment_id', '!=', $exclu->getKey()))
             ->with('appointment:id,buffer_minutes')

@@ -28,21 +28,7 @@
 
     <section aria-labelledby="titre-estimation" class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
         <h2 id="titre-estimation" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calculator" class="text-marque" /> Estimation</h2>
-        <dl class="max-w-md divide-y divide-separateur rounded-xl border border-separateur">
-            <div class="flex justify-between gap-4 px-4 py-2"><dt>{{ $service->name }}</dt>
-                <dd>{{ $estimation->prixServiceCents !== null ? ($service->price_type->value === 'a_partir_de' ? 'à partir de ' : '').Format::montant($estimation->prixServiceCents) : ($service->prixPourClient() ?? 'prix donné par le garage') }}</dd></div>
-            <div class="flex justify-between gap-4 px-4 py-2"><dt>Déplacement</dt><dd>{{ $estimation->fraisDeplacementCents === 0 ? 'gratuit' : Format::montant($estimation->fraisDeplacementCents) }}</dd></div>
-            @if ($estimation->prixServiceCents !== null)
-                @if ($estimation->taux)
-                    <div class="flex justify-between gap-4 px-4 py-2"><dt>TPS ({{ Format::taux($estimation->taux['tps']) }})</dt><dd>{{ Format::montant($estimation->tps()) }}</dd></div>
-                    <div class="flex justify-between gap-4 px-4 py-2"><dt>TVQ ({{ Format::taux($estimation->taux['tvq']) }})</dt><dd>{{ Format::montant($estimation->tvq()) }}</dd></div>
-                @endif
-                <div class="flex justify-between gap-4 px-4 py-2 font-bold"><dt>Total estimé</dt><dd>{{ $service->price_type->value === 'a_partir_de' ? 'à partir de ' : '' }}{{ Format::montant($estimation->total()) }}</dd></div>
-            @else
-                <div class="flex justify-between gap-4 px-4 py-2 font-bold"><dt>Total</dt><dd>donné par le garage</dd></div>
-            @endif
-        </dl>
-        <p class="font-semibold text-texte-2">Estimation — paiement sur place, aucun paiement en ligne.</p>
+        @include('client._estimation', ['estimation' => $estimation, 'typePrix' => $typePrix, 'nomService' => $service->name])
     </section>
 
     <form method="POST" action="{{ route('client.reservation.confirmer') }}" enctype="multipart/form-data" class="space-y-5 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" novalidate data-photos>

@@ -36,6 +36,20 @@
             <x-champ nom="heure_debut" libelle="De" type="time" step="900" valeur="13:00" />
             <x-champ nom="heure_fin" libelle="À" type="time" step="900" valeur="17:00" />
         </div>
+        @if (session('conflits'))
+            <div role="alert" class="space-y-2 rounded-xl bg-attente-fond px-4 py-3 text-attente">
+                <p class="flex items-start gap-2 font-bold"><x-icone nom="circle-alert" class="mt-0.5 shrink-0" /> Rien n'est encore bloqué : {{ count(session('conflits')) }} rendez-vous {{ count(session('conflits')) > 1 ? 'sont déjà pris' : 'est déjà pris' }} pendant cette période.</p>
+                <ul class="list-disc space-y-0.5 pl-12">
+                    @foreach (session('conflits') as $conflit)
+                        <li>{{ $conflit['quand'] }} · {{ $conflit['service'] }} · {{ $conflit['statut'] }} ({{ $conflit['ref'] }})</li>
+                    @endforeach
+                </ul>
+                <p>Bloquer n'annule pas ces rendez-vous : vous devrez les reprendre avec les clients.</p>
+                <label class="flex min-h-11 items-center gap-3 font-semibold text-texte">
+                    <input type="checkbox" name="bloquer_quand_meme" value="1" class="size-5 accent-marque"> Je bloque quand même cette période
+                </label>
+            </div>
+        @endif
         <x-champ nom="reason" libelle="Motif" maxlength="120" placeholder="Vacances"
                  aide="Pour vous et l'équipe seulement. Restez général : n'écrivez pas le nom d'un client." />
         <x-bouton type="submit"><x-icone nom="calendar-x" /> Bloquer cette période</x-bouton>

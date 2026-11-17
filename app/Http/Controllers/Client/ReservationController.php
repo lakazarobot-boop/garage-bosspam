@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Client;
 
+use App\Enums\ZoneDeplacement;
+use App\Exceptions\AucunChangement;
 use App\Exceptions\CreneauPris;
 use App\Exceptions\RendezVousNonModifiable;
 use App\Http\Controllers\Controller;
@@ -12,6 +14,7 @@ use App\Models\Service;
 use App\Support\CalculCreneaux;
 use App\Support\Deplacement;
 use App\Support\Estimation;
+use App\Support\Format;
 use App\Support\PiecesJointes;
 use App\Support\TransitionRendezVous;
 use Illuminate\Http\RedirectResponse;
@@ -79,13 +82,18 @@ class ReservationController extends Controller
         $donnees = ['etape' => $etape, 'brouillon' => $brouillon, 'client' => $client, 'enModification' => $brouillon['rdv'] !== null];
         $service = $this->service($brouillon);
 
+        if ($etape === 'recapitulatif') {
+            $recapitulatif = $this->donneesRecapitulatif($request, $brouillon, $service);
+            $request->session()->put(self::CLE.'.empreinte', $this->empreinte($recapitulatif));
+        }
+
         return view('client.reservation.'.$etape, $donnees + match ($etape) {
             'service' => ['services' => Service::query()->where('is_active', true)->ordonnes()->get(),
                 'dernierJour' => today()->addDays((int) reglage('rdv.horizon_jours'))],
             'vehicule' => ['vehicules' => $client->vehicles()->get()],
             'adresse' => ['adresse' => $brouillon['adresse'] ?? ['address_line' => $client->address_line, 'city' => $client->city, 'postal_code' => $client->postal_code]],
             'date' => $this->donneesDate($request, $brouillon, $service),
-            'recapitulatif' => $this->donneesRecapitulatif($request, $brouillon, $service),
+            'recapitulatif' => $recapitulatif,
         });
     }
 
@@ -94,6 +102,11 @@ class ReservationController extends Controller
         $brouillon = $request->session()->get(self::CLE);
         if (! is_array($brouillon)) {
             return redirect()->route('client.reservation.nouvelle');
+        }
+
+        $manquante = $this->premiereEtapeManquante($request, $brouillon);
+        if ($manquante !== null && array_search($etape, self::ETAPES, true) > array_search($manquante, self::ETAPES, true)) {
+            return redirect()->route('client.reservation.etape', $manquante); // revue Pat, D6a : jamais d'étape hors ordre
         }
 
         $client = $request->user('client');
@@ -132,6 +145,12 @@ class ReservationController extends Controller
         $vehicule = $client->vehicles()->where('ref', $brouillon['vehicule'])->first();
         $debut = Carbon::createFromFormat('Y-m-d H:i', $brouillon['debut']);
 
+        // Le prix, les frais, les taxes ou la durée ont-ils changé depuis l'affichage du récapitulatif ? (revue Pat, D2)
+        if (($brouillon['empreinte'] ?? null) !== $this->empreinte($this->donneesRecapitulatif($request, $brouillon, $service))) {
+            return redirect()->route('client.reservation.etape', 'recapitulatif')
+                ->with('erreur', 'Le prix ou la durée de ce service vient de changer : vérifiez le récapitulatif avant de confirmer.');
+        }
+
         try {
             $rdv = $brouillon['rdv']
                 ? TransitionRendezVous::modifierParClient($this->sien($request, $brouillon['rdv']), $service, $vehicule, $brouillon['adresse'], $debut, $request->input('notes'))
@@ -141,6 +160,10 @@ class ReservationController extends Controller
             $request->session()->put(self::CLE, $brouillon);
 
             return redirect()->route('client.reservation.etape', ['date', 'jour' => $debut->toDateString()])->with('erreur', $erreur->getMessage());
+        } catch (AucunChangement $erreur) {
+            $request->session()->forget(self::CLE);
+
+            return redirect()->route('client.rendez-vous.show', $brouillon['rdv'])->with('statut', $erreur->getMessage());
         } catch (RendezVousNonModifiable $erreur) {
             $request->session()->forget(self::CLE);
 
@@ -258,20 +281,44 @@ class ReservationController extends Controller
         ];
     }
 
+    /**
+     * Ce que montre le récapitulatif. En modification, les montants FIGÉS du rendez-vous restent (même service :
+     * prix, taux et durée d'origine ; même zone : frais d'origine), comme le fera TransitionRendezVous (revue Pat, D3).
+     */
     private function donneesRecapitulatif(Request $request, array $brouillon, Service $service): array
     {
         $zone = Deplacement::zone($brouillon['adresse']['postal_code'], $brouillon['adresse']['city']);
         $debut = Carbon::createFromFormat('Y-m-d H:i', $brouillon['debut']);
+        $rdv = $this->rdvEnCours($request, $brouillon);
+        $memeService = $rdv && (int) $rdv->service_id === (int) $service->id;
+
+        $typePrix = $memeService ? $rdv->price_type : $service->price_type;
+        $prix = $memeService ? ($rdv->price_shown && $rdv->price_type->demandeUnMontant() ? $rdv->price_cents : null) : $service->montantAffiche();
+        $taux = $memeService ? $rdv->tax_rates : Estimation::tauxEnVigueur();
+        $frais = $rdv && $rdv->travel_zone === $zone ? $rdv->travel_fee_cents : Deplacement::frais($zone);
+        $duree = $memeService ? (int) $rdv->starts_at->diffInMinutes($rdv->ends_at) : $service->duration_minutes;
 
         return [
             'service' => $service,
             'vehicule' => $request->user('client')->vehicles()->where('ref', $brouillon['vehicule'])->first(),
             'debut' => $debut,
-            'fin' => $debut->copy()->addMinutes($service->duration_minutes),
+            'fin' => $debut->copy()->addMinutes($duree),
             'zone' => $zone,
-            'phraseZone' => Deplacement::phrase($zone),
-            'estimation' => new Estimation($service->montantAffiche(), Deplacement::frais($zone), Estimation::tauxEnVigueur()),
+            'phraseZone' => $frais !== null && $zone === ZoneDeplacement::HorsIle
+                ? 'Hors de l\'île : frais de déplacement de '.Format::montant($frais)
+                : Deplacement::phrase($zone),
+            'typePrix' => $typePrix,
+            'estimation' => new Estimation($prix, $frais, $taux),
         ];
+    }
+
+    /** Empreinte de ce qui a été montré : type et montant du prix, frais, taux, durée. */
+    private function empreinte(array $recapitulatif): string
+    {
+        $e = $recapitulatif['estimation'];
+
+        return sha1(json_encode([$recapitulatif['typePrix']->value, $e->prixServiceCents, $e->fraisDeplacementCents, $e->taux,
+            $recapitulatif['debut']->diffInMinutes($recapitulatif['fin'])]));
     }
 
     // ---------------------------------------------------------------- outils

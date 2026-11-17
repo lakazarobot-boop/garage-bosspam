@@ -56,6 +56,7 @@ class ReservationTest extends TestCase
         $this->post(route('client.reservation.enregistrer', 'adresse'), $adresse + ['address_line' => '4521, rue Fabre', 'city' => 'Montréal', 'postal_code' => 'h2j3v6'])
             ->assertRedirect(route('client.reservation.etape', 'date'));
         $this->post(route('client.reservation.enregistrer', 'date'), ['debut' => $debut])->assertRedirect(route('client.reservation.etape', 'recapitulatif'));
+        $this->get(route('client.reservation.etape', 'recapitulatif'))->assertOk(); // le client voit l'estimation avant de confirmer
     }
 
     /** Critère 3 et 4 : seuls des créneaux libres ; service automatique → confirmé. */
@@ -160,6 +161,7 @@ class ReservationTest extends TestCase
         // Son propre créneau reste proposé ; on le déplace d'une heure.
         $this->get(route('client.reservation.etape', ['date', 'jour' => '2026-11-20']))->assertSee('value="2026-11-20 10:00"', false);
         $this->post(route('client.reservation.enregistrer', 'date'), ['debut' => '2026-11-20 11:00'])->assertSessionHasNoErrors();
+        $this->get(route('client.reservation.etape', 'recapitulatif'))->assertOk();
         $this->post(route('client.reservation.confirmer'))->assertSessionHas('statut', fn ($m) => str_contains($m, 'repasse en attente'));
 
         $rdv->refresh();

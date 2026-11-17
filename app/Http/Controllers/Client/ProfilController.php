@@ -61,7 +61,7 @@ class ProfilController extends Controller
 
         $request->validateWithBag('courriel', [
             'email' => ['required', 'string', 'email:rfc', 'max:190', Rule::unique('clients', 'email')->ignore($client->id)],
-            'mot_de_passe_courriel' => ['required', 'current_password:client'],
+            'mot_de_passe_courriel' => ['bail', 'required', 'string', 'current_password:client'],
         ], [
             'email.unique' => 'Cette adresse est déjà utilisée par un autre compte.',
             'mot_de_passe_courriel.current_password' => 'Ce n\'est pas votre mot de passe actuel.',
@@ -85,7 +85,7 @@ class ProfilController extends Controller
         $client = $request->user('client');
 
         $request->validateWithBag('motDePasse', [
-            'mot_de_passe_actuel' => ['required', 'current_password:client'],
+            'mot_de_passe_actuel' => ['bail', 'required', 'string', 'current_password:client'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
             'mot_de_passe_actuel.current_password' => 'Ce n\'est pas votre mot de passe actuel.',
