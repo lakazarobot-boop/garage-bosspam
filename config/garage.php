@@ -19,9 +19,10 @@ return [
     'zone' => 'Grand Montréal',
 
     /*
-    | Version de la politique de confidentialité à laquelle le client consent à l'activation
-    | (Loi 25). ⚠️ La politique n'est pas encore publiée (étape 6) : AUCUNE activation réelle
-    | avant sa publication ; on changera alors cette version.
+    | Version de la politique de confidentialité à laquelle on consent (demande, activation ; Loi 25).
+    | Rédigée à l'étape 6 (/confidentialite). ⚠️ À faire VALIDER par le garage, responsable de ses
+    | renseignements, avant toute donnée réelle. Changer une durée ou une pratique = nouvelle version.
     */
-    'politique_version' => env('POLITIQUE_VERSION', 'brouillon-2026-11'),
+    'politique_version' => env('POLITIQUE_VERSION', 'v1-2026-11-17'),
+    'politique_date' => '2026-11-17',
 ];

@@ -46,11 +46,8 @@ Route::get('/demande', [DemandePublique::class, 'create'])->name('demande');
 Route::post('/demande', [DemandePublique::class, 'store'])->middleware('throttle:formulaires-sensibles')->name('demande.store');
 Route::get('/demande/merci', [DemandePublique::class, 'merci'])->name('demande.merci');
 
-Route::view('/confidentialite', 'public.en-construction', [
-    'titre' => 'Politique de confidentialité',
-    'etape' => 6,
-    'texte' => 'La politique de confidentialité sera publiée avant la mise en ligne du site.',
-])->name('confidentialite');
+// Politique de confidentialité (Loi 25) — étape 6 ; les durées viennent de config/conservation.php
+Route::view('/confidentialite', 'public.confidentialite')->name('confidentialite');
 
 /*
 |--------------------------------------------------------------------------

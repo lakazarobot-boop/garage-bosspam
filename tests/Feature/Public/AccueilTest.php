@@ -31,11 +31,13 @@ class AccueilTest extends TestCase
 
     public function test_chaque_lien_de_l_accueil_mene_a_une_page_existante(): void
     {
-        // Étape 3 : le formulaire de demande existe ; étape 6 : la politique est encore « en construction ».
+        // Étape 3 : le formulaire de demande existe ; étape 6 : la politique de confidentialité est rédigée, avec les
+        // durées de config/conservation.php (la politique dit ce que le code fait).
         $this->get('/demande')->assertOk()->assertSee('Envoyer ma demande', false);
-        foreach (['/confidentialite'] as $chemin) {
-            $this->get($chemin)->assertOk()->assertSee('En construction', false);
-        }
+        $this->get('/confidentialite')->assertOk()->assertDontSee('En construction', false)
+            ->assertSee('Politique de confidentialité')->assertSee(config('garage.politique_version'))
+            ->assertSee(config('conservation.compte_inactif_mois').' mois sans aucune activité')
+            ->assertSee('Commission d\'accès à l\'information', false);
 
         // Étape 1 : activation et connexion du client sont de vraies pages.
         $this->get('/activer')->assertOk()->assertSee('Code d&#039;activation', false);
