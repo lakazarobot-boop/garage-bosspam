@@ -2,13 +2,15 @@
      erreur en texte + icône (jamais par la couleur seule). --}}
 @props(['nom', 'libelle', 'type' => 'text', 'aide' => null, 'valeur' => null, 'facultatif' => false])
 @php($idChamp = 'champ-'.$nom)
+@php($ancienne = old($nom, $valeur))
+@php($ancienne = is_array($ancienne) ? null : $ancienne)
 @php($decrit = collect([$aide && ! $errors->has($nom) ? $idChamp.'-aide' : null, $errors->has($nom) ? $idChamp.'-erreur' : null])->filter()->implode(' '))
 <div class="space-y-1.5">
     <label for="{{ $idChamp }}" class="block font-semibold">
         {{ $libelle }} @if ($facultatif)<span class="font-normal text-texte-3">(facultatif)</span>@endif
     </label>
     <input id="{{ $idChamp }}" name="{{ $nom }}" type="{{ $type }}"
-           @if ($type !== 'password') value="{{ old($nom, $valeur) }}" @endif
+           @if ($type !== 'password') value="{{ $ancienne }}" @endif
            @if ($errors->has($nom)) aria-invalid="true" @endif
            @if ($decrit) aria-describedby="{{ $decrit }}" @endif
            {{ $attributes->merge(['class' => 'block min-h-12 w-full rounded-xl border bg-carte px-4 py-2.5 text-texte '.($errors->has($nom) ? 'border-erreur' : 'border-bordure-champ')]) }}>

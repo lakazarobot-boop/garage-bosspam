@@ -1,4 +1,4 @@
-<x-layouts.public titre="Connexion à mon espace" description="Connectez-vous à votre espace client Garage Boss PAM : véhicules, entretien et rendez-vous.">
+<x-layouts.public titre="Connexion à mon espace" :description="'Connectez-vous à votre espace client '.reglage('garage.nom').' : véhicules, entretien et rendez-vous.'">
     <x-carte-formulaire icone="log-in" titre="Mon espace client" sous-titre="Suivez vos véhicules et vos rendez-vous.">
         <form method="POST" action="{{ route('client.connexion.store') }}" class="space-y-5" novalidate>
             @csrf

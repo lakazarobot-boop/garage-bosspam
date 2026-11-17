@@ -55,6 +55,11 @@ class BlockedPeriod extends Model
     /** « Mardi 22 décembre 2026, toute la journée » ; « Du … au … inclus » ; « Mardi 22 décembre 2026, de 13 h à 17 h ». */
     public function libelle(): string
     {
+        if (! $this->estJourneesEntieres() && ! $this->ends_at->isSameDay($this->starts_at)) {
+            return 'Du '.Format::date($this->starts_at).', '.Format::heureCourte($this->starts_at->format('H:i'))
+                .', au '.Format::date($this->ends_at).', '.Format::heureCourte($this->ends_at->format('H:i'));
+        }
+
         if (! $this->estJourneesEntieres()) {
             return ucfirst(Format::date($this->starts_at)).', de '.Format::heureCourte($this->starts_at->format('H:i'))
                 .' à '.Format::heureCourte($this->ends_at->format('H:i'));

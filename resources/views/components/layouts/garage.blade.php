@@ -69,6 +69,17 @@
         <main id="contenu" class="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:py-10">
             <div class="mx-auto max-w-5xl space-y-8">
                 <x-flash />
+                @if ($errors->any())
+                    {{-- Résumé : une erreur ne doit jamais rester muette, même sous un champ masqué (revue Pat, étape 2). --}}
+                    <div role="alert" class="space-y-1 rounded-xl bg-erreur-fond px-4 py-3 text-refuse">
+                        <p class="flex items-start gap-2 font-bold"><x-icone nom="circle-alert" class="mt-0.5 shrink-0" /> Rien n'a été enregistré : {{ $errors->count() > 1 ? 'corrigez ces points' : 'corrigez ce point' }}.</p>
+                        <ul class="list-disc space-y-0.5 pl-12">
+                            @foreach ($errors->all() as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 {{ $slot }}
             </div>
         </main>

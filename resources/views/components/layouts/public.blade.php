@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $titre ? $titre.' — ' : '' }}{{ reglage('garage.nom') }}</title>
-    <meta name="description" content="{{ $description ?: 'Mécanicien à domicile dans le Grand Montréal : entretien et réparation chez vous ou au travail. Prenez rendez-vous en ligne.' }}">
+    <meta name="description" content="{{ $description ?: 'Mécanicien à domicile, '.reglage('garage.zone').' : entretien et réparation chez vous ou au travail. Prenez rendez-vous en ligne.' }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles

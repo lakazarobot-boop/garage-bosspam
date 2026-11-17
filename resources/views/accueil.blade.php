@@ -71,7 +71,7 @@
     <section id="pourquoi" class="bg-section px-4 py-16 md:py-20">
         <div class="mx-auto max-w-6xl">
             <h2 class="mb-12 text-center text-3xl font-extrabold sm:text-4xl">
-                Pourquoi choisir <span class="text-marque">Garage Boss PAM</span> ?
+                Pourquoi choisir <span class="text-marque">{{ reglage('garage.nom') }}</span> ?
             </h2>
 
             <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -101,7 +101,7 @@
                     Suivez l'entretien de <span class="text-accent">votre véhicule</span>
                 </h2>
                 <p class="text-lg text-texte-2">
-                    Avec votre compte Garage Boss PAM, vous gardez le contrôle total de l'entretien de vos véhicules.
+                    Avec votre compte {{ reglage('garage.nom') }}, vous gardez le contrôle total de l'entretien de vos véhicules.
                 </p>
 
                 <ul class="space-y-4">

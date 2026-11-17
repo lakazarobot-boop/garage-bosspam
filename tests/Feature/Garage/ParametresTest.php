@@ -99,9 +99,9 @@ class ParametresTest extends TestCase
 
         $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['frais_hors_ile' => 'soixante']))->assertSessionHasErrors('frais_hors_ile');
         $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['frais_hors_ile' => '900']))->assertSessionHasErrors('frais_hors_ile');
-        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['tps_taux' => '0']))->assertSessionHasErrors('tps_taux');
-        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['tvq_taux' => '45']))->assertSessionHasErrors('tvq_taux');
-        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['tps_numero' => '12345 RT0001']))->assertSessionHasErrors('tps_numero');
+        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['taxes_actives' => '1', 'tps_taux' => '0']))->assertSessionHasErrors('tps_taux');
+        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['taxes_actives' => '1', 'tvq_taux' => '45']))->assertSessionHasErrors('tvq_taux');
+        $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['taxes_actives' => '1', 'tps_numero' => '12345 RT0001']))->assertSessionHasErrors('tps_numero');
 
         $this->assertSame(6000, reglage('deplacement.frais_hors_ile_cents'));
         $this->assertSame(0, ActivityLog::count());

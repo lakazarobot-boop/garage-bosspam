@@ -2,7 +2,9 @@
      $options : [valeur => libellé]. --}}
 @props(['nom', 'libelle', 'options' => [], 'valeur' => null, 'aide' => null])
 @php($idChamp = 'champ-'.$nom)
-@php($choisi = (string) old($nom, $valeur))
+@php($ancienne = old($nom, $valeur))
+@php($ancienne = is_array($ancienne) ? null : $ancienne)
+@php($choisi = (string) $ancienne)
 @php($decrit = collect([$aide && ! $errors->has($nom) ? $idChamp.'-aide' : null, $errors->has($nom) ? $idChamp.'-erreur' : null])->filter()->implode(' '))
 <div class="space-y-1.5">
     <label for="{{ $idChamp }}" class="block font-semibold">{{ $libelle }}</label>

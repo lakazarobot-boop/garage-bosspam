@@ -4,6 +4,7 @@ namespace App\Http\Requests\Garage;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /** Règles des rendez-vous (cahier M10) : 48 h (D8), préavis, horizon de 60 jours, pas de 30 min. */
 class ParametresReglesRequest extends FormRequest
@@ -31,6 +32,20 @@ class ParametresReglesRequest extends FormRequest
             'horizon_jours' => ['required', 'integer', 'between:7,365'],
             'pas_minutes' => ['required', 'integer', Rule::in(self::PAS)],
         ];
+    }
+
+    /** Un préavis aussi long que l'horizon ne laisserait aucun jour réservable (revue Pat, étape 2). */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->hasAny(['preavis_minimal_heures', 'horizon_jours'])) {
+                return;
+            }
+
+            if ((int) $this->input('preavis_minimal_heures') >= ((int) $this->input('horizon_jours') - 1) * 24) {
+                $validator->errors()->add('preavis_minimal_heures', 'Avec ce préavis, il ne resterait presque aucun jour réservable : raccourcissez-le ou allongez l\'horizon.');
+            }
+        }];
     }
 
     /** @return array<string, int> */

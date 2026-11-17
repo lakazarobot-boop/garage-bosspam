@@ -78,9 +78,9 @@
         <h2 class="flex items-center gap-2 text-lg font-bold"><x-icone nom="snowflake" class="text-marque" /> Suspension saisonnière <span class="font-normal text-texte-3">(facultatif)</span></h2>
         <p id="aide-suspension" class="text-texte-2">Pour retirer le service un temps sans le désactiver : les pneus hors saison, par exemple. Il revient tout seul le lendemain de la date choisie.</p>
         <div class="grid gap-5 sm:grid-cols-2">
-            <x-champ nom="suspended_until" libelle="Suspendu jusqu'au (inclus)" type="date" :valeur="$service->suspended_until?->toDateString()" :min="today()->toDateString()"
+            <x-champ nom="suspended_until" libelle="Suspendu jusqu'au (inclus)" type="date" :valeur="$service->estSuspendu() ? $service->suspended_until->toDateString() : null" :min="today()->toDateString()"
                      aide="Laissez vide pour ne pas suspendre." />
-            <x-champ nom="suspension_message" libelle="Message aux clients" :valeur="$service->suspension_message" maxlength="160" facultatif
+            <x-champ nom="suspension_message" libelle="Message aux clients" :valeur="$service->estSuspendu() ? $service->suspension_message : null" maxlength="160" facultatif
                      placeholder="Les changements de pneus reprennent le 1er avril." />
         </div>
     </fieldset>

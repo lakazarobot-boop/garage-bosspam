@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Enums\StatutClient;
 use App\Models\Concerns\AReferencePublique;
+use App\Notifications\Client\CourrielRemplace;
 use App\Notifications\Client\ReinitialisationMotDePasseClient;
 use App\Support\CodeAcces;
+use App\Support\Porte;
 use Database\Factories\ClientFactory;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,6 +19,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Throwable;
+
+use function Illuminate\Support\defer;
 
 /**
  * Client du garage (garde « client »). Compte ouvert par le garage seulement (D19),
@@ -145,6 +152,31 @@ class Client extends Authenticatable
         $extension = $point === false ? '' : substr($domaine, $point);
 
         return mb_substr($local, 0, 1).'•••@'.mb_substr($nomDomaine, 0, 1).'•••'.$extension;
+    }
+
+    /** Le compte a déjà été activé par son titulaire (son courriel ne change plus sans précaution). */
+    public function aEteActive(): bool
+    {
+        return $this->activated_at !== null;
+    }
+
+    /**
+     * Avertit l'ANCIENNE adresse que le courriel du compte a changé (décision du créateur, 2026-11-16).
+     * Le courriel part après la réponse ; un échec d'envoi est journalisé sans l'adresse.
+     */
+    public function avertirAncienneAdresse(string $ancienne): void
+    {
+        $prenom = $this->first_name;
+        $masquee = $this->courrielMasque();
+        $ref = $this->ref;
+
+        defer(function () use ($ancienne, $prenom, $masquee, $ref) {
+            try {
+                Notification::route('mail', $ancienne)->notify(new CourrielRemplace($prenom, $masquee));
+            } catch (Throwable $erreur) {
+                Log::error('Avis de changement de courriel non parti', ['client' => $ref, 'erreur' => Porte::sansCourriel($erreur->getMessage())]);
+            }
+        });
     }
 
     /** Toute activité remet à zéro le compteur de conservation (cahier § 7.1, modélisation § 2.5). */

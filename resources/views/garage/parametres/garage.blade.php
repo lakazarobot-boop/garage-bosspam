@@ -28,11 +28,19 @@
                 La Loi 25 demande un responsable désigné, nommé dans la politique de confidentialité.
                 Laissé vide, c'est le propriétaire{{ $responsableParDefaut ? ' : '.$responsableParDefaut : '' }}.
             </p>
-            <div class="grid gap-5 sm:grid-cols-2">
-                <x-champ nom="responsable_nom" libelle="Nom du responsable" :valeur="$r['confidentialite.responsable_nom']" maxlength="80" facultatif autocomplete="off" />
-                <x-champ nom="responsable_courriel" libelle="Courriel pour les demandes" type="email" :valeur="$r['confidentialite.responsable_courriel']" facultatif autocomplete="off"
-                         aide="Laissé vide : le courriel du garage." />
-            </div>
+            @if (auth('garage')->user()->estProprietaire())
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <x-champ nom="responsable_nom" libelle="Nom du responsable" :valeur="$r['confidentialite.responsable_nom']" maxlength="80" facultatif autocomplete="off" />
+                    <x-champ nom="responsable_courriel" libelle="Courriel pour les demandes" type="email" :valeur="$r['confidentialite.responsable_courriel']" facultatif autocomplete="off"
+                             aide="Laissé vide : le courriel du garage." />
+                </div>
+            @else
+                <dl class="space-y-1 text-texte-2">
+                    <div><dt class="inline font-semibold text-texte">Responsable :</dt> <dd class="inline">{{ $r['confidentialite.responsable_nom'] ?? ($responsableParDefaut ?? 'le propriétaire') }}</dd></div>
+                    <div><dt class="inline font-semibold text-texte">Courriel pour les demandes :</dt> <dd class="inline">{{ $r['confidentialite.responsable_courriel'] ?? $r['garage.courriel'] }}</dd></div>
+                </dl>
+                <p class="flex items-start gap-2 text-texte-2"><x-icone nom="lock" class="mt-0.5 shrink-0 text-texte-3" /> Seul le propriétaire désigne le responsable : la loi confie cette fonction à la plus haute autorité de l'entreprise.</p>
+            @endif
         </fieldset>
 
         <x-bouton type="submit"><x-icone nom="check" /> Enregistrer</x-bouton>

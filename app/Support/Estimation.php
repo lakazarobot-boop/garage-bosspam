@@ -11,13 +11,20 @@ final class Estimation
 {
     /**
      * @param  ?int  $prixServiceCents  null : pas de montant (sur soumission, ou prix non affiché)
+     * @param  ?int  $fraisDeplacementCents  null : zone à confirmer par le garage (pas de total possible)
      * @param  ?array{tps: int, tvq: int}  $taux  millièmes de pour cent, ou null si le garage ne perçoit pas les taxes
      */
     public function __construct(
         public readonly ?int $prixServiceCents,
-        public readonly int $fraisDeplacementCents,
+        public readonly ?int $fraisDeplacementCents,
         public readonly ?array $taux,
     ) {}
+
+    /** Faux tant que les frais de déplacement restent à confirmer : on ne montre alors ni taxes ni total. */
+    public function estComplete(): bool
+    {
+        return $this->fraisDeplacementCents !== null;
+    }
 
     /** Les taux à copier dans un rendez-vous : ceux du moment si les taxes sont activées, sinon null. */
     public static function tauxEnVigueur(): ?array
@@ -27,24 +34,24 @@ final class Estimation
             : null;
     }
 
-    public function sousTotal(): int
+    public function sousTotal(): ?int
     {
-        return ($this->prixServiceCents ?? 0) + $this->fraisDeplacementCents;
+        return $this->estComplete() ? ($this->prixServiceCents ?? 0) + $this->fraisDeplacementCents : null;
     }
 
     public function tps(): ?int
     {
-        return $this->taux === null ? null : self::taxe($this->sousTotal(), $this->taux['tps']);
+        return $this->taux === null || ! $this->estComplete() ? null : self::taxe($this->sousTotal(), $this->taux['tps']);
     }
 
     public function tvq(): ?int
     {
-        return $this->taux === null ? null : self::taxe($this->sousTotal(), $this->taux['tvq']);
+        return $this->taux === null || ! $this->estComplete() ? null : self::taxe($this->sousTotal(), $this->taux['tvq']);
     }
 
-    public function total(): int
+    public function total(): ?int
     {
-        return $this->sousTotal() + ($this->tps() ?? 0) + ($this->tvq() ?? 0);
+        return $this->estComplete() ? $this->sousTotal() + ($this->tps() ?? 0) + ($this->tvq() ?? 0) : null;
     }
 
     /** Arrondi au cent le plus proche (demi vers le haut), en entiers seulement. */

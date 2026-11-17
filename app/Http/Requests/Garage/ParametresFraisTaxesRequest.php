@@ -46,10 +46,11 @@ class ParametresFraisTaxesRequest extends FormRequest
         return [
             'frais_hors_ile' => ['required', 'string', 'max:20'],
             'taxes_actives' => ['required', 'boolean'],
-            'tps_taux' => ['required', 'string', 'max:10'],
-            'tvq_taux' => ['required', 'string', 'max:10'],
-            'tps_numero' => ['nullable', 'regex:/^\d{9}RT\d{4}$/'],
-            'tvq_numero' => ['nullable', 'regex:/^\d{10}TQ\d{4}$/'],
+            // Taxes décochées : taux et numéros sont masqués à l'écran, donc ni validés ni changés (revue Pat, étape 2).
+            'tps_taux' => ['exclude_if:taxes_actives,0', 'required', 'string', 'max:10'],
+            'tvq_taux' => ['exclude_if:taxes_actives,0', 'required', 'string', 'max:10'],
+            'tps_numero' => ['exclude_if:taxes_actives,0', 'nullable', 'regex:/^\d{9}RT\d{4}$/'],
+            'tvq_numero' => ['exclude_if:taxes_actives,0', 'nullable', 'regex:/^\d{10}TQ\d{4}$/'],
         ];
     }
 
@@ -64,6 +65,10 @@ class ParametresFraisTaxesRequest extends FormRequest
                 } elseif ($cents > self::FRAIS_MAX_CENTS) {
                     $validator->errors()->add('frais_hors_ile', 'Les frais ne peuvent pas dépasser '.Format::montant(self::FRAIS_MAX_CENTS).'.');
                 }
+            }
+
+            if (! $this->boolean('taxes_actives')) {
+                return;
             }
 
             foreach (['tps_taux' => 'TPS', 'tvq_taux' => 'TVQ'] as $champ => $taxe) {
@@ -84,15 +89,21 @@ class ParametresFraisTaxesRequest extends FormRequest
     public function reglages(): array
     {
         $v = $this->validated();
-
-        return [
+        $reglages = [
             'deplacement.frais_hors_ile_cents' => Montant::versCents($v['frais_hors_ile']),
             'taxes.actives' => (bool) $v['taxes_actives'],
-            'taxes.tps_taux' => Taux::versMilliemes($v['tps_taux']),
-            'taxes.tvq_taux' => Taux::versMilliemes($v['tvq_taux']),
-            'taxes.tps_numero' => $v['tps_numero'] ? substr($v['tps_numero'], 0, 9).' '.substr($v['tps_numero'], 9) : null,
-            'taxes.tvq_numero' => $v['tvq_numero'] ? substr($v['tvq_numero'], 0, 10).' '.substr($v['tvq_numero'], 10) : null,
         ];
+
+        if ($reglages['taxes.actives']) {
+            $reglages += [
+                'taxes.tps_taux' => Taux::versMilliemes($v['tps_taux']),
+                'taxes.tvq_taux' => Taux::versMilliemes($v['tvq_taux']),
+                'taxes.tps_numero' => $v['tps_numero'] ? substr($v['tps_numero'], 0, 9).' '.substr($v['tps_numero'], 9) : null,
+                'taxes.tvq_numero' => $v['tvq_numero'] ? substr($v['tvq_numero'], 0, 10).' '.substr($v['tvq_numero'], 10) : null,
+            ];
+        }
+
+        return $reglages;
     }
 
     /** @return array<string, string> */

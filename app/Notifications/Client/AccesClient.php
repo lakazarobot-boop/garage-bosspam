@@ -23,11 +23,11 @@ class AccesClient extends Notification
 
     public function toMail(Client $client): MailMessage
     {
-        return Gabarit::message('Votre code pour activer votre espace client', 'Bonjour '.$client->first_name.',')
-            ->line(reglage('garage.nom').' a ouvert votre espace client. Vous pourrez y suivre l\'entretien de vos véhicules et prendre vos rendez-vous en ligne.')
+        return Gabarit::message('Votre code pour activer votre espace client', 'Bonjour '.Gabarit::texte($client->first_name).',')
+            ->line(Gabarit::texte(reglage('garage.nom')).' a ouvert votre espace client. Vous pourrez y suivre l\'entretien de vos véhicules et prendre vos rendez-vous en ligne.')
             ->line('Votre code d\'activation : **'.$this->code.'**')
             ->action('Activer mon compte', route('client.activer'))
             ->line('Sur cette page, entrez le code, confirmez votre courriel, puis choisissez votre mot de passe. Le code ne sert qu\'une seule fois.')
-            ->line('Vous n\'attendiez pas ce message ? Ignorez-le, ou appelez-nous au '.reglage('garage.telephone').'.');
+            ->line('Vous n\'attendiez pas ce message ? Ignorez-le, ou appelez-nous au '.Gabarit::texte(reglage('garage.telephone')).'.');
     }
 }

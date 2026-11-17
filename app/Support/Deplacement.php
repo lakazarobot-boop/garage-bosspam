@@ -19,7 +19,11 @@ final class Deplacement
 
     private const CODE_POSTAL = '/^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/';
 
-    /** Les 16 municipalités de l'agglomération de Montréal, puis les arrondissements et quartiers écrits comme ville. */
+    /**
+     * Les 16 municipalités de l'agglomération de Montréal, puis les arrondissements et quartiers écrits comme ville.
+     * Jamais un quartier qui porte aussi le nom d'une municipalité hors de l'île (Mercier, Saint-Michel, Saint-Henri,
+     * Ville-Marie) : seulement sa forme composée, sinon la zone reste « à confirmer » (revue Pat, étape 2).
+     */
     private const VILLES_ILE = [
         'montreal', 'baie d urfe', 'beaconsfield', 'cote saint luc', 'dollard des ormeaux', 'dorval', 'hampstead',
         'kirkland', 'l ile dorval', 'ile dorval', 'montreal est', 'montreal ouest', 'mont royal', 'pointe claire',
@@ -27,12 +31,11 @@ final class Deplacement
         'montreal east', 'montreal west', 'mount royal', 'town of mount royal', 'ville mont royal', 'tmr', 'ddo',
         'ahuntsic', 'ahuntsic cartierville', 'cartierville', 'anjou', 'cote des neiges', 'notre dame de grace', 'ndg',
         'lachine', 'lasalle', 'le plateau mont royal', 'plateau mont royal', 'le sud ouest', 'l ile bizard', 'ile bizard',
-        'sainte genevieve', 'mercier', 'hochelaga', 'hochelaga maisonneuve', 'mercier hochelaga maisonneuve',
+        'sainte genevieve', 'hochelaga', 'hochelaga maisonneuve', 'mercier hochelaga maisonneuve',
         'montreal nord', 'outremont', 'pierrefonds', 'pierrefonds roxboro', 'roxboro', 'riviere des prairies',
         'pointe aux trembles', 'rosemont', 'rosemont la petite patrie', 'la petite patrie', 'saint laurent',
         'saint leonard', 'verdun', 'ile des soeurs', 'l ile des soeurs', 'nuns island', 'villeray', 'parc extension',
-        'saint michel', 'villeray saint michel parc extension', 'ville marie', 'griffintown', 'saint henri',
-        'pointe saint charles', 'rosemont petite patrie',
+        'villeray saint michel parc extension', 'griffintown', 'pointe saint charles', 'rosemont petite patrie',
     ];
 
     public static function zone(?string $codePostal, ?string $ville = null): ZoneDeplacement

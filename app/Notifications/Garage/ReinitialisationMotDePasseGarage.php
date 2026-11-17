@@ -22,7 +22,7 @@ class ReinitialisationMotDePasseGarage extends Notification
     {
         $minutes = config('auth.passwords.users.expire');
 
-        return Gabarit::message('Choisir un nouveau mot de passe', 'Bonjour '.$utilisateur->prenom().',')
+        return Gabarit::message('Choisir un nouveau mot de passe', 'Bonjour '.Gabarit::texte($utilisateur->prenom()).',')
             ->line('Vous avez demandé à changer le mot de passe de votre accès au tableau de bord du garage.')
             ->action('Choisir un nouveau mot de passe', route('garage.mot-de-passe.reinitialiser', $this->jeton))
             ->line('Ce lien n\'est valide que '.$minutes.' minutes et ne sert qu\'une fois.')

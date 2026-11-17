@@ -22,7 +22,7 @@ class ReinitialisationMotDePasseClient extends Notification
     {
         $minutes = config('auth.passwords.clients.expire');
 
-        return Gabarit::message('Choisir un nouveau mot de passe', 'Bonjour '.$client->first_name.',')
+        return Gabarit::message('Choisir un nouveau mot de passe', 'Bonjour '.Gabarit::texte($client->first_name).',')
             ->line('Vous avez demandé à changer le mot de passe de votre espace client.')
             ->action('Choisir un nouveau mot de passe', route('client.mot-de-passe.reinitialiser', $this->jeton))
             ->line('Ce lien n\'est valide que '.$minutes.' minutes et ne sert qu\'une fois.')

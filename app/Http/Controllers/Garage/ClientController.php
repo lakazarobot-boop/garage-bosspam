@@ -96,6 +96,7 @@ class ClientController extends Controller
 
     public function update(ClientRequest $request, Client $client): RedirectResponse
     {
+        $ancienCourriel = $client->email;
         $client->fill($request->validated());
         $champs = array_keys($client->getDirty());
 
@@ -106,11 +107,17 @@ class ClientController extends Controller
         $client->save();
         $client->noterActivite();
 
+        if (in_array('email', $champs, true) && $client->aEteActive()) {
+            $client->avertirAncienneAdresse($ancienCourriel);
+        }
+
         Journal::consigner($request->user('garage'), ActionJournal::ClientModifie, $client, [
             'champs' => array_map(fn ($champ) => ClientRequest::LIBELLES[$champ] ?? $champ, $champs),
         ]);
 
-        return redirect()->route('garage.clients.show', $client)->with('statut', 'Fiche enregistrée.');
+        return redirect()->route('garage.clients.show', $client)->with('statut', in_array('email', $champs, true) && $client->aEteActive()
+            ? 'Fiche enregistrée. L\'ancienne adresse du client a été prévenue du changement de courriel.'
+            : 'Fiche enregistrée.');
     }
 
     /** Nouveau code : l'ancien cesse aussitôt de fonctionner (D16). */

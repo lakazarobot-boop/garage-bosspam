@@ -32,17 +32,36 @@ final class HeuresOuverture
 
     /**
      * Plages d'un jour donné, en dates complètes (pour le calcul des créneaux, étape 3).
+     * Passer $parJour (déjà lu) pour plusieurs jours de suite.
      *
      * @return list<array{0: Carbon, 1: Carbon}>
      */
-    public static function plagesLe(CarbonInterface $jour): array
+    public static function plagesLe(CarbonInterface $jour, ?array $parJour = null): array
     {
         $date = $jour->copy()->startOfDay();
+        $parJour ??= self::parJour();
 
         return array_map(fn (array $plage) => [
             Carbon::parse($date->toDateString().' '.$plage[0]),
             Carbon::parse($date->toDateString().' '.$plage[1]),
-        ], self::parJour()[$date->isoWeekday()]);
+        ], $parJour[$date->isoWeekday()]);
+    }
+
+    /**
+     * Plages de chaque jour d'une période, en UNE lecture de la table (revue Pat : pas une requête par jour).
+     *
+     * @return array<string, list<array{0: Carbon, 1: Carbon}>> 'Y-m-d' => plages
+     */
+    public static function plagesEntre(CarbonInterface $debut, CarbonInterface $fin): array
+    {
+        $parJour = self::parJour();
+        $resultat = [];
+
+        for ($jour = $debut->copy()->startOfDay(); $jour->lte($fin); $jour = $jour->addDay()) {
+            $resultat[$jour->toDateString()] = self::plagesLe($jour, $parJour);
+        }
+
+        return $resultat;
     }
 
     /**

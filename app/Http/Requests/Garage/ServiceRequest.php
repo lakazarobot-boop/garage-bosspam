@@ -53,12 +53,21 @@ class ServiceRequest extends FormRequest
     {
         $nettoyer = fn ($valeur) => is_string($valeur) ? (trim(preg_replace('/\s+/u', ' ', $valeur)) ?: null) : $valeur;
 
+        // Une suspension déjà échue renvoyée telle quelle (ancienne page ouverte) est simplement levée,
+        // au lieu de bloquer tout l'enregistrement (revue Pat, étape 2).
+        $service = $this->route('service');
+        $suspension = $this->input('suspended_until') ?: null;
+        if ($service instanceof Service && $suspension !== null && ! $service->estSuspendu()
+            && $service->suspended_until?->toDateString() === $suspension) {
+            $suspension = null;
+        }
+
         $this->merge([
             'name' => $nettoyer($this->input('name')),
             'description' => is_string($this->input('description')) ? (trim($this->input('description')) ?: null) : null,
             'prix' => is_string($this->input('prix')) ? (trim($this->input('prix')) ?: null) : null,
             'suspension_message' => $nettoyer($this->input('suspension_message')),
-            'suspended_until' => $this->input('suspended_until') ?: null,
+            'suspended_until' => $suspension,
         ]);
     }
 

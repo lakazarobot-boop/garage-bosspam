@@ -18,6 +18,12 @@ class ParametresGarageRequest extends FormRequest
         'confidentialite.responsable_courriel' => 'courriel du responsable',
     ];
 
+    /** Lettres, chiffres, espaces et ' ’ - & . , seulement : ni crochet, ni parenthèse, ni signe de mise en forme. */
+    private const TEXTE_SUR = '/^[\pL\pN][\pL\pN \'’&.,\-]*$/u';
+
+    /** « pirate.example » : un point suivi d'une lettre, comme dans une adresse web. */
+    private const ADRESSE_WEB = '/\.\pL/u';
+
     public function authorize(): bool
     {
         return $this->user('garage')?->can('parametres') ?? false;
@@ -43,30 +49,41 @@ class ParametresGarageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nom' => ['required', 'string', 'max:60'],
-            'nom_legal' => ['required', 'string', 'max:80'],
+            // Jeu de caractères sûr (revue Pat, étape 2) : ces valeurs entrent dans chaque courriel du garage.
+            'nom' => ['required', 'string', 'max:60', 'regex:'.self::TEXTE_SUR, 'not_regex:'.self::ADRESSE_WEB],
+            'nom_legal' => ['required', 'string', 'max:80', 'regex:'.self::TEXTE_SUR, 'not_regex:'.self::ADRESSE_WEB],
             'telephone' => ['required', 'string', 'regex:/^\d{3}-\d{3}-\d{4}$/'],
             'courriel' => ['required', 'string', 'email:rfc', 'max:190'],
-            'zone' => ['required', 'string', 'max:60'],
-            'responsable_nom' => ['nullable', 'string', 'max:80'],
+            'zone' => ['required', 'string', 'max:60', 'regex:'.self::TEXTE_SUR, 'not_regex:'.self::ADRESSE_WEB],
+            'responsable_nom' => ['nullable', 'string', 'max:80', 'regex:'.self::TEXTE_SUR],
             'responsable_courriel' => ['nullable', 'string', 'email:rfc', 'max:190'],
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Le responsable de la protection des renseignements est désigné par la plus haute autorité de l'entreprise
+     * (loi sur le secteur privé, art. 3.1) : seul le propriétaire le change. Pour un employé, ces champs sont
+     * ignorés (revue Pat, étape 2).
+     *
+     * @return array<string, mixed>
+     */
     public function reglages(): array
     {
         $v = $this->validated();
-
-        return [
+        $reglages = [
             'garage.nom' => $v['nom'],
             'garage.nom_legal' => $v['nom_legal'],
             'garage.telephone' => $v['telephone'],
             'garage.courriel' => $v['courriel'],
             'garage.zone' => $v['zone'],
-            'confidentialite.responsable_nom' => $v['responsable_nom'],
-            'confidentialite.responsable_courriel' => $v['responsable_courriel'],
         ];
+
+        if ($this->user('garage')->estProprietaire()) {
+            $reglages['confidentialite.responsable_nom'] = $v['responsable_nom'] ?? null;
+            $reglages['confidentialite.responsable_courriel'] = $v['responsable_courriel'] ?? null;
+        }
+
+        return $reglages;
     }
 
     /** @return array<string, string> */
@@ -81,6 +98,13 @@ class ParametresGarageRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['telephone.regex' => 'Le téléphone doit compter 10 chiffres, par exemple 438-935-6470.'];
+        $caracteres = 'Lettres, chiffres, espaces et \' - & . , seulement.';
+
+        return [
+            'telephone.regex' => 'Le téléphone doit compter 10 chiffres, par exemple 438-935-6470.',
+            'nom.regex' => $caracteres, 'nom_legal.regex' => $caracteres, 'zone.regex' => $caracteres,
+            'nom.not_regex' => 'Pas d\'adresse web dans le nom.', 'nom_legal.not_regex' => 'Pas d\'adresse web dans le nom.',
+            'zone.not_regex' => 'Pas d\'adresse web dans la zone.', 'responsable_nom.regex' => $caracteres,
+        ];
     }
 }

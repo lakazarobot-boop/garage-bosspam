@@ -7,8 +7,15 @@
             <x-champ nom="first_name" libelle="Prénom" :valeur="$client->first_name" autocomplete="off" required />
             <x-champ nom="last_name" libelle="Nom" :valeur="$client->last_name" autocomplete="off" required />
         </div>
-        <x-champ nom="email" libelle="Courriel" type="email" :valeur="$client->email" autocomplete="off" required
-                 aide="Obligatoire : c'est l'identifiant du client et l'adresse des avis de rendez-vous." />
+        @if ($client->exists && $client->aEteActive() && ! auth('garage')->user()->estProprietaire())
+            <x-champ nom="email" libelle="Courriel" type="email" :valeur="$client->email" readonly
+                     aide="Le client a activé son compte : seul le propriétaire peut changer son courriel." />
+        @else
+            <x-champ nom="email" libelle="Courriel" type="email" :valeur="$client->email" autocomplete="off" required
+                     :aide="$client->exists && $client->aEteActive()
+                        ? 'Le client se connecte avec ce courriel. Si vous le changez, son ancienne adresse sera prévenue.'
+                        : 'Obligatoire : c\'est l\'identifiant du client et l\'adresse des avis de rendez-vous.'" />
+        @endif
         <x-champ nom="phone" libelle="Téléphone" type="tel" :valeur="$client->phone" inputmode="tel" autocomplete="off" facultatif aide="Par exemple 514-555-0123." />
 
         <fieldset class="space-y-2">

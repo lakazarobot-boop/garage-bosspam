@@ -5,6 +5,7 @@ namespace App\Http\Requests\Garage;
 use App\Models\Client;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * Fiche client saisie par le garage (cahier M3). Seul le courriel est obligatoire avec le nom
@@ -64,6 +65,22 @@ class ClientRequest extends FormRequest
             'contact_preference' => ['required', Rule::in(['courriel', 'telephone'])],
             'internal_notes' => ['nullable', 'string', 'max:2000'],
         ];
+    }
+
+    /**
+     * Le courriel d'un compte déjà activé ne change que par le propriétaire (décision du créateur, 2026-11-16) :
+     * sinon un employé pourrait y mettre le sien, puis prendre le compte par « mot de passe oublié ».
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $client = $this->route('client');
+
+            if ($client instanceof Client && $client->aEteActive() && ! $validator->errors()->has('email')
+                && $this->input('email') !== $client->email && ! $this->user('garage')->estProprietaire()) {
+                $validator->errors()->add('email', 'Ce client a activé son compte : seul le propriétaire peut changer son courriel.');
+            }
+        }];
     }
 
     /** @return array<string, string> */

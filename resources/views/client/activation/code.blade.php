@@ -1,4 +1,4 @@
-<x-layouts.public titre="Activer mon compte" description="Activez votre espace client Garage Boss PAM avec le code reçu du garage.">
+<x-layouts.public titre="Activer mon compte" :description="'Activez votre espace client '.reglage('garage.nom').' avec le code reçu du garage.'">
     <x-carte-formulaire icone="key-round" titre="Activer mon compte" sous-titre="Entrez le code que le garage vous a remis, par courriel, par texto ou sur papier.">
         <ol class="flex items-center justify-center gap-2 text-sm font-semibold" aria-label="Étapes">
             <li class="flex items-center gap-2 text-marque" aria-current="step"><span class="flex size-7 items-center justify-center rounded-full bg-marque text-white">1</span> Code</li>

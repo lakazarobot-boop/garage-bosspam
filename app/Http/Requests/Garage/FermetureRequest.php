@@ -32,15 +32,14 @@ class FermetureRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $jours = $this->input('type') === 'jours';
-
         return [
             'type' => ['required', Rule::in(['jours', 'plage'])],
-            'date_debut' => [Rule::requiredIf($jours), 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'date_fin' => [Rule::requiredIf($jours), 'nullable', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
-            'date' => [Rule::requiredIf(! $jours), 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-            'heure_debut' => [Rule::requiredIf(! $jours), 'nullable', 'date_format:H:i'],
-            'heure_fin' => [Rule::requiredIf(! $jours), 'nullable', 'date_format:H:i', 'after:heure_debut'],
+            // Seuls les champs de l'option choisie sont validés : les autres sont masqués à l'écran (revue Pat, étape 2).
+            'date_debut' => ['exclude_unless:type,jours', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'date_fin' => ['exclude_unless:type,jours', 'required', 'date_format:Y-m-d', 'after_or_equal:date_debut'],
+            'date' => ['exclude_unless:type,plage', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'heure_debut' => ['exclude_unless:type,plage', 'required', 'date_format:H:i'],
+            'heure_fin' => ['exclude_unless:type,plage', 'required', 'date_format:H:i', 'after:heure_debut'],
             'reason' => ['required', 'string', 'max:120'],
         ];
     }
