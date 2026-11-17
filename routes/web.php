@@ -9,6 +9,7 @@ use App\Http\Controllers\Client\ProfilController;
 use App\Http\Controllers\Client\RendezVousController as RendezVousClient;
 use App\Http\Controllers\Client\ReservationController;
 use App\Http\Controllers\Client\VehiculeController;
+use App\Http\Controllers\Garage\CalendrierController;
 use App\Http\Controllers\Garage\ClientController;
 use App\Http\Controllers\Garage\ConnexionController;
 use App\Http\Controllers\Garage\DemandeController as DemandeGarage;
@@ -233,15 +234,11 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::delete('/fermetures/{periode}', [FermetureController::class, 'destroy'])->name('fermetures.destroy');
         });
 
-        // Sections des étapes suivantes
-        $sections = [
-            ['calendrier', 'calendrier', 'Calendrier', 5, 'Vos rendez-vous en vues jour, semaine, mois et liste, avec glisser-déposer.'],
-        ];
-
-        foreach ($sections as [$chemin, $capacite, $titre, $etape, $texte]) {
-            Route::view('/'.$chemin, 'garage.section-en-construction', compact('titre', 'etape', 'texte'))
-                ->middleware('can:'.$capacite)
-                ->name($chemin);
-        }
+        // Calendrier (cahier M8, étape 5) — droit « Calendrier » : voir, déplacer (appliquer ou proposer)
+        Route::middleware('can:calendrier')->prefix('calendrier')->name('calendrier')->group(function () {
+            Route::get('/', [CalendrierController::class, 'index']);
+            Route::get('/evenements', [CalendrierController::class, 'evenements'])->name('.evenements');
+            Route::post('/rendez-vous/{rdv}/deplacer', [CalendrierController::class, 'deplacer'])->name('.deplacer');
+        });
     });
 });

@@ -7,9 +7,11 @@ use App\Enums\StatutDemande;
 use App\Enums\StatutRendezVous;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\BlockedPeriod;
 use App\Models\Client;
 use App\Models\Service;
 use App\Models\ServiceRequest;
+use App\Support\HeuresOuverture;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -17,6 +19,7 @@ use Illuminate\View\View;
  * Accueil du tableau de bord (modélisation § 8). Étape 1 : la carte « Codes non utilisés ».
  * Étape 2 : la carte « Avant d'ouvrir les réservations » (heures provisoires, services sans prix affiché).
  * Étape 4 : « La route du jour » (rendez-vous d'aujourd'hui dans l'ordre, adresse, itinéraire) et « À traiter ».
+ * Étape 5 : « Cette semaine » (les 7 prochains jours : ouvert ou fermé, nombre de rendez-vous, lien vers le jour).
  */
 class TableauDeBordController extends Controller
 {
@@ -63,6 +66,28 @@ class TableauDeBordController extends Controller
             ];
         }
 
-        return view('garage.tableau-de-bord', compact('codes', 'aRegler', 'routeDuJour', 'aTraiter'));
+        $semaine = null;
+
+        if ($utilisateur->can('calendrier')) {
+            $parJour = HeuresOuverture::parJour();
+            $nombres = Appointment::query()->quiRetiennent()
+                ->whereBetween('starts_at', [today(), today()->addDays(7)])
+                ->selectRaw('DATE(starts_at) AS jour, COUNT(*) AS nombre')->groupBy('jour')->pluck('nombre', 'jour');
+            $bloques = BlockedPeriod::query()->where('starts_at', '<', today()->addDays(7))->where('ends_at', '>', today())->get(['starts_at', 'ends_at']);
+
+            $semaine = collect(range(0, 6))->map(function (int $i) use ($parJour, $nombres, $bloques) {
+                $jour = today()->addDays($i);
+
+                return [
+                    'jour' => $jour,
+                    'heures' => HeuresOuverture::texte($parJour[$jour->isoWeekday()]),
+                    'ferme' => $parJour[$jour->isoWeekday()] === [],
+                    'bloque' => $bloques->contains(fn ($p) => $p->starts_at->lt($jour->copy()->addDay()) && $p->ends_at->gt($jour)),
+                    'nombre' => (int) ($nombres[$jour->toDateString()] ?? 0),
+                ];
+            });
+        }
+
+        return view('garage.tableau-de-bord', compact('codes', 'aRegler', 'routeDuJour', 'aTraiter', 'semaine'));
     }
 }

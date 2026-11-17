@@ -258,6 +258,7 @@ class RevueSecuriteEtape4Test extends TestCase
         config(['database.connections.autre' => config('database.connections.'.config('database.default'))]);
         $autre = DB::connection('autre');
         $verrou = 'garage-bosspam:creneaux:'.DB::connection()->getDatabaseName();
+        config(['garage.verrou_secondes' => 1]); // l'attente réelle est de 10 s : inutile de la subir ici
         $this->assertSame(1, (int) $autre->selectOne('SELECT GET_LOCK(?, 0) AS o', [$verrou])->o);
 
         try {

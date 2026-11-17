@@ -20,10 +20,24 @@ use Illuminate\View\View;
  */
 class FermetureController extends Controller
 {
-    public function index(): View
+    /**
+     * Venant du calendrier (étape 5, clic sur un créneau vide), le formulaire arrive prérempli :
+     * `?type=plage&date=…&debut=HH:MM&fin=HH:MM`, ou `?type=jours&date=…`. Toute autre valeur est ignorée.
+     */
+    public function index(Request $request): View
     {
+        $texte = fn (string $cle) => is_string($request->query($cle)) ? $request->query($cle) : '';
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $texte('date')) && strtotime($texte('date')) ? $texte('date') : today()->toDateString();
+        $heure = fn (string $cle, string $defaut) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $texte($cle)) ? $texte($cle) : $defaut;
+
         return view('garage.parametres.fermetures', [
             'periodes' => BlockedPeriod::query()->aVenir()->with('auteur')->orderBy('starts_at')->get(),
+            'prerempli' => [
+                'type' => in_array($texte('type'), ['jours', 'plage'], true) ? $texte('type') : 'jours',
+                'date' => $date,
+                'heure_debut' => $heure('debut', '13:00'),
+                'heure_fin' => $heure('fin', '17:00'),
+            ],
         ]);
     }
 

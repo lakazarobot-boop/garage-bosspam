@@ -1,6 +1,6 @@
 @php
     use App\Support\Format;
-    $type = old('type', 'jours');
+    $type = old('type', $prerempli['type']);
 @endphp
 <x-layouts.garage titre="Fermetures">
     <div class="space-y-1">
@@ -28,13 +28,13 @@
         </fieldset>
 
         <div x-show="type === 'jours'" class="grid gap-5 sm:grid-cols-2" @if ($type !== 'jours') x-cloak @endif>
-            <x-champ nom="date_debut" libelle="Premier jour" type="date" :min="today()->toDateString()" :valeur="today()->toDateString()" />
-            <x-champ nom="date_fin" libelle="Dernier jour (inclus)" type="date" :min="today()->toDateString()" :valeur="today()->toDateString()" />
+            <x-champ nom="date_debut" libelle="Premier jour" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
+            <x-champ nom="date_fin" libelle="Dernier jour (inclus)" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
         </div>
         <div x-show="type === 'plage'" class="grid gap-5 sm:grid-cols-3" @if ($type !== 'plage') x-cloak @endif>
-            <x-champ nom="date" libelle="Jour" type="date" :min="today()->toDateString()" :valeur="today()->toDateString()" />
-            <x-champ nom="heure_debut" libelle="De" type="time" step="900" valeur="13:00" />
-            <x-champ nom="heure_fin" libelle="À" type="time" step="900" valeur="17:00" />
+            <x-champ nom="date" libelle="Jour" type="date" :min="today()->toDateString()" :valeur="$prerempli['date']" />
+            <x-champ nom="heure_debut" libelle="De" type="time" step="900" :valeur="$prerempli['heure_debut']" />
+            <x-champ nom="heure_fin" libelle="À" type="time" step="900" :valeur="$prerempli['heure_fin']" />
         </div>
         @if (session('conflits'))
             <div role="alert" class="space-y-2 rounded-xl bg-attente-fond px-4 py-3 text-attente">

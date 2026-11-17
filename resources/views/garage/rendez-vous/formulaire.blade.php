@@ -6,8 +6,8 @@
     $valeurs = [
         'service' => old('service', $rdv?->service->slug ?? $services->first()?->slug),
         'duree' => (int) old('duree', $rdv ? $rdv->dureeMinutes() : $services->first()?->duration_minutes),
-        'date' => old('date', $rdv?->starts_at->toDateString()),
-        'heure' => old('heure', $rdv?->starts_at->format('H:i')),
+        'date' => old('date', $rdv?->starts_at->toDateString() ?? ($prerempli['date'] ?? null)),
+        'heure' => old('heure', $rdv?->starts_at->format('H:i') ?? ($prerempli['heure'] ?? null)),
         'vehicule' => old('vehicule', $rdv ? ($rdv->vehicle?->ref ?? '') : ($vehicules->count() === 1 ? $vehicules->first()->ref : '')),
         'mode' => old('mode', 'appliquer'),
     ];

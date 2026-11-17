@@ -7,6 +7,9 @@
 */
 
 return [
+    // Attente maximale du verrou des créneaux (GET_LOCK), en secondes : au-delà, « choisissez de nouveau ».
+    'verrou_secondes' => 10,
+
     'nom' => 'Garage Boss PAM',
     'nom_legal' => 'Boss PAM inc.',
     'accroche' => 'Électricité et mécanique générale',

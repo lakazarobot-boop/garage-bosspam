@@ -127,3 +127,192 @@
         }
     }
 }
+
+/*
+ * Calendrier du garage (étape 5, FullCalendar 6). Hors des couches de Tailwind EXPRÈS : FullCalendar injecte ses
+ * styles sans couche, et un style sans couche l'emporte toujours sur un style en couche. Jetons de la charte
+ * seulement ; statut = fond teinté + barre gauche de 4 px + icône + mot (charte § 3.5) ; jamais sous 14 px.
+ */
+.calendrier-garage.fc {
+    --fc-border-color: var(--color-separateur);
+    --fc-page-bg-color: var(--color-carte);
+    --fc-neutral-bg-color: var(--color-section);
+    --fc-today-bg-color: var(--color-pastille);
+    --fc-non-business-color: var(--color-termine-fond);
+    --fc-now-indicator-color: var(--color-erreur);
+    --fc-small-font-size: 0.875rem;
+    --fc-button-bg-color: var(--color-carte);
+    --fc-button-border-color: var(--color-marque);
+    --fc-button-text-color: var(--color-marque);
+    --fc-button-hover-bg-color: var(--color-pastille);
+    --fc-button-hover-border-color: var(--color-marque);
+    --fc-button-active-bg-color: var(--color-marque);
+    --fc-button-active-border-color: var(--color-marque);
+    --fc-list-event-hover-bg-color: var(--color-section);
+    --fc-highlight-color: var(--color-pastille);
+    color: var(--color-texte);
+}
+
+.calendrier-garage.fc .fc-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.calendrier-garage.fc .fc-toolbar-title {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.calendrier-garage.fc .fc-button {
+    min-height: 2.75rem;
+    padding: 0.4rem 0.8rem;
+    font-weight: 700;
+    box-shadow: none;
+}
+
+.calendrier-garage.fc .fc-button-primary:not(:disabled).fc-button-active,
+.calendrier-garage.fc .fc-button-primary:not(:disabled):active {
+    background-color: var(--color-marque);
+    border-color: var(--color-marque);
+    color: var(--color-white);
+}
+
+.calendrier-garage.fc .fc-col-header-cell-cushion,
+.calendrier-garage.fc .fc-daygrid-day-number,
+.calendrier-garage.fc .fc-list-day-text,
+.calendrier-garage.fc .fc-list-day-side-text {
+    color: var(--color-texte);
+    text-decoration: none;
+}
+
+.calendrier-garage.fc .fc-timegrid-slot-label-cushion {
+    color: var(--color-texte-2);
+}
+
+.calendrier-garage.fc .fc-timegrid-event .fc-event-main,
+.calendrier-garage.fc .fc-daygrid-event,
+.calendrier-garage.fc .fc-daygrid-more-link,
+.calendrier-garage.fc .fc-list-event td {
+    font-size: 0.875rem;
+}
+
+.calendrier-garage.fc .fc-event.rdv {
+    border-left-width: 4px;
+    cursor: pointer;
+}
+
+.calendrier-garage.fc .fc-event.rdv .fc-event-main {
+    padding: 2px 4px;
+}
+
+.calendrier-garage .rdv-contenu {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.25rem;
+    line-height: 1.25;
+    overflow: hidden;
+}
+
+.calendrier-garage .rdv-texte {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/*
+ * Au doigt : sans ceci, glisser un rendez-vous fait DÉFILER la page au lieu de le déplacer (mesuré : la page
+ * remonte, le rendez-vous ne bouge que d'un cran). Seulement sur ce qui se déplace : ailleurs, la page défile.
+ */
+.calendrier-garage.fc .fc-event-draggable {
+    touch-action: none;
+}
+
+/* Jours hors du mois : FullCalendar les estompe (opacité 0,3), trop pâles à lire */
+.calendrier-garage.fc .fc-day-other .fc-daygrid-day-top {
+    opacity: 1;
+}
+
+.calendrier-garage.fc .fc-day-other .fc-daygrid-day-number {
+    color: var(--color-texte-3);
+}
+
+/* Le texte d'un rendez-vous court reste dans sa case */
+.calendrier-garage.fc .fc-timegrid-event .fc-event-main {
+    overflow: hidden;
+}
+
+/* Au téléphone : barre d'outils sur deux lignes au besoin, titre lisible */
+@media (max-width: 767px) {
+    .calendrier-garage.fc .fc-toolbar-title {
+        font-size: 1.0625rem;
+    }
+
+    .calendrier-garage.fc .fc-header-toolbar {
+        gap: 0.5rem;
+    }
+}
+
+/* Une couleur par statut : les mêmes paires que les pastilles (contrastes 7,3:1 à 9,2:1) */
+.rdv-confirme {
+    --fc-event-bg-color: var(--color-confirme-fond);
+    --fc-event-border-color: var(--color-confirme);
+    --fc-event-text-color: var(--color-confirme);
+}
+
+.rdv-en_attente {
+    --fc-event-bg-color: var(--color-attente-fond);
+    --fc-event-border-color: var(--color-attente);
+    --fc-event-text-color: var(--color-attente);
+}
+
+.rdv-proposition,
+.rdv-proposee {
+    --fc-event-bg-color: var(--color-proposition-fond);
+    --fc-event-border-color: var(--color-proposition);
+    --fc-event-text-color: var(--color-proposition);
+}
+
+.rdv-termine,
+.rdv-absent {
+    --fc-event-bg-color: var(--color-termine-fond);
+    --fc-event-border-color: var(--color-termine);
+    --fc-event-text-color: var(--color-termine);
+}
+
+/* La date proposée n'est pas (encore) un rendez-vous : bordure en tirets */
+.calendrier-garage.fc .fc-event.rdv-proposee {
+    border-style: dashed;
+    border-left-style: solid;
+}
+
+.calendrier-garage.fc .fc-list-event.rdv,
+.calendrier-garage.fc .fc-list-event.rdv:hover td {
+    background-color: var(--fc-event-bg-color);
+    color: var(--fc-event-text-color);
+}
+
+/* Périodes bloquées : fond plein (texte lisible), jamais transparent */
+.calendrier-garage.fc .fc-bg-event.periode-bloquee {
+    background-color: var(--color-refuse-fond);
+    opacity: 1;
+}
+
+.calendrier-garage.fc .periode-bloquee-titre {
+    display: block;
+    padding: 0.25rem;
+    color: var(--color-refuse);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+/* Légende, au-dessus du calendrier */
+.legende-calendrier {
+    border-left: 4px solid currentColor;
+}
+
+.legende-calendrier.rdv-confirme { background-color: var(--color-confirme-fond); color: var(--color-confirme); }
+.legende-calendrier.rdv-en_attente { background-color: var(--color-attente-fond); color: var(--color-attente); }
+.legende-calendrier.rdv-proposition { background-color: var(--color-proposition-fond); color: var(--color-proposition); }
+.legende-calendrier.rdv-proposee { background-color: var(--color-proposition-fond); color: var(--color-proposition); border-style: dashed; border-left-style: solid; border-width: 1px 1px 1px 4px; }
+.legende-calendrier.rdv-termine { background-color: var(--color-termine-fond); color: var(--color-termine); }
+.legende-calendrier.legende-bloquee { background-color: var(--color-refuse-fond); color: var(--color-refuse); }
+.legende-calendrier.legende-fermee { background-color: var(--color-termine-fond); color: var(--color-texte-2); }

@@ -666,7 +666,7 @@ final class TransitionRendezVous
     /** @template T @param callable(): T $travail @return T */
     private static function sousVerrou(callable $travail): mixed
     {
-        $obtenu = (int) (DB::selectOne('SELECT GET_LOCK(?, 10) AS obtenu', [self::verrou()])->obtenu ?? 0);
+        $obtenu = (int) (DB::selectOne('SELECT GET_LOCK(?, ?) AS obtenu', [self::verrou(), (int) config('garage.verrou_secondes', 10)])->obtenu ?? 0);
 
         if ($obtenu !== 1) {
             throw new CalendrierOccupe; // traité comme un créneau pris, avec un message (revue Pat, H2)

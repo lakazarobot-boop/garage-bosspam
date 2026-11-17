@@ -28,18 +28,26 @@
                 <span class="inline-flex items-center gap-1 font-semibold text-marque">Ouvrir <x-icone nom="chevron-right" class="size-4" /></span>
             </a>
         @endif
-        @foreach ([
-            ['calendar-days', 'Cette semaine', 'Le résumé de votre semaine et les créneaux libres.', 5],
-        ] as [$icone, $titre, $texte, $etape])
-            <article class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
-                <div class="flex items-center gap-3">
-                    <span class="flex size-11 items-center justify-center rounded-xl bg-pastille text-marque"><x-icone :nom="$icone" /></span>
-                    <h2 class="text-lg font-bold">{{ $titre }}</h2>
+        @if ($semaine !== null)
+            <section aria-labelledby="titre-semaine" class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="titre-semaine" class="flex items-center gap-3 text-lg font-bold">
+                        <span class="flex size-11 items-center justify-center rounded-xl bg-pastille text-marque"><x-icone nom="calendar-days" /></span> Cette semaine
+                    </h2>
+                    <a href="{{ route('garage.calendrier') }}" class="inline-flex min-h-11 items-center gap-1 font-semibold text-marque underline underline-offset-4">Calendrier <x-icone nom="chevron-right" class="size-4" /></a>
                 </div>
-                <p class="text-texte-2">{{ $texte }}</p>
-                <p class="text-sm font-semibold text-attente">Arrive à l'étape {{ $etape }}</p>
-            </article>
-        @endforeach
+                <ul class="divide-y divide-separateur">
+                    @foreach ($semaine as $j)
+                        <li><a href="{{ route('garage.calendrier', ['jour' => $j['jour']->toDateString(), 'vue' => 'jour']) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 hover:bg-section">
+                            <span class="font-semibold">{{ ucfirst($j['jour']->copy()->locale('fr_CA')->isoFormat('ddd D')) }}</span>
+                            <span class="text-right text-texte-2">
+                                @if ($j['ferme']) fermé @elseif ($j['bloque']) <span class="font-semibold text-refuse">bloqué en partie</span> · {{ $j['nombre'] }} rendez-vous @else {{ $j['nombre'] === 0 ? 'libre' : $j['nombre'].' rendez-vous' }} @endif
+                            </span>
+                        </a></li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </div>
 
     @if ($aRegler !== [])

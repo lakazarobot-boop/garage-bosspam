@@ -71,11 +71,17 @@ class RendezVousController extends Controller
     public function create(Request $request): View
     {
         $client = $this->texte($request, 'client') !== '' ? $this->clientReservable($this->texte($request, 'client')) : null;
+        // Venant du calendrier (étape 5) : la date et l'heure du créneau touché suivent jusqu'au formulaire.
+        $prerempli = array_filter([
+            'date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $this->texte($request, 'date')) ? $this->texte($request, 'date') : null,
+            'heure' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $this->texte($request, 'heure')) ? $this->texte($request, 'heure') : null,
+        ]);
 
         if ($client === null) {
             $recherche = trim($this->texte($request, 'q'));
 
             return view('garage.rendez-vous.choisir-client', [
+                'prerempli' => $prerempli,
                 'recherche' => $recherche,
                 'clients' => Client::query()->where('status', '!=', StatutClient::Desactive->value)
                     ->when($recherche !== '', fn ($q) => $q->recherche($recherche))
@@ -83,7 +89,7 @@ class RendezVousController extends Controller
             ]);
         }
 
-        return view('garage.rendez-vous.formulaire', $this->donneesFormulaire($client, null));
+        return view('garage.rendez-vous.formulaire', $this->donneesFormulaire($client, null) + ['prerempli' => $prerempli]);
     }
 
     public function store(RendezVousRequest $request): RedirectResponse
