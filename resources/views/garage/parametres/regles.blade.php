@@ -25,6 +25,8 @@
                          :valeur="$r['rdv.horizon_jours']" aide="60 jours par défaut, comme en juin." />
                 <x-champ-choix nom="pas_minutes" libelle="Créneaux proposés" :options="$pas" :valeur="$r['rdv.pas_minutes']"
                                aide="À partir de l'heure d'ouverture : 8 h, 8 h 30, 9 h…" />
+                <x-champ nom="plafond_a_venir" libelle="Rendez-vous à venir par client, en ligne (au plus)" type="number" min="1" max="10" inputmode="numeric"
+                         :valeur="$r['rdv.plafond_a_venir']" aide="Au-delà, le client doit vous appeler. Vous pouvez toujours en ajouter vous-même. 3 par défaut." />
             </div>
         </fieldset>
         <x-bouton type="submit"><x-icone nom="check" /> Enregistrer</x-bouton>

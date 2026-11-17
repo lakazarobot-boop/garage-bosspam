@@ -5,7 +5,7 @@
             <h1 class="text-3xl font-extrabold">Mes rendez-vous</h1>
             <p class="text-texte-2">Vous pouvez modifier ou annuler un rendez-vous jusqu'à {{ reglage('rdv.delai_modification_heures') }} h avant.</p>
         </div>
-        <x-bouton href="{{ route('client.reservation.nouvelle') }}"><x-icone nom="calendar-check" /> Prendre rendez-vous</x-bouton>
+        @include('client._prendre-rendez-vous')
     </div>
 
     <section aria-labelledby="titre-a-venir" class="space-y-3">

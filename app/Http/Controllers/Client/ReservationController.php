@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Enums\ZoneDeplacement;
 use App\Exceptions\AucunChangement;
 use App\Exceptions\CreneauPris;
+use App\Exceptions\PlafondAtteint;
 use App\Exceptions\RendezVousNonModifiable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\ClientRequest;
@@ -40,6 +41,13 @@ class ReservationController extends Controller
 
     public function nouvelle(Request $request): RedirectResponse
     {
+        // Plafond atteint : on le dit AVANT les cinq étapes. La porte le revérifie sous verrou à « Confirmer ».
+        if ($request->user('client')->plafondAtteint()) {
+            $request->session()->forget(self::CLE);
+
+            return redirect()->route('client.rendez-vous')->with('erreur', PlafondAtteint::phrase());
+        }
+
         $request->session()->put(self::CLE, ['rdv' => null]);
 
         return redirect()->route('client.reservation.etape', 'service');
@@ -160,6 +168,10 @@ class ReservationController extends Controller
             $request->session()->put(self::CLE, $brouillon);
 
             return redirect()->route('client.reservation.etape', ['date', 'jour' => $debut->toDateString()])->with('erreur', $erreur->getMessage());
+        } catch (PlafondAtteint $erreur) {
+            $request->session()->forget(self::CLE);
+
+            return redirect()->route('client.rendez-vous')->with('erreur', $erreur->getMessage());
         } catch (AucunChangement $erreur) {
             $request->session()->forget(self::CLE);
 

@@ -198,6 +198,15 @@ class Client extends Authenticatable
         });
     }
 
+    /**
+     * Le client a-t-il atteint le plafond de rendez-vous à venir pris EN LIGNE (décision du créateur, 2026-11-17 :
+     * 3 au plus, réglable) ? Comptent ceux qui retiennent un créneau et ne sont pas commencés, même pris par le garage.
+     */
+    public function plafondAtteint(): bool
+    {
+        return $this->appointments()->aVenir()->count() >= (int) reglage('rdv.plafond_a_venir');
+    }
+
     /** Toute activité remet à zéro le compteur de conservation (cahier § 7.1, modélisation § 2.5). */
     public function noterActivite(): void
     {

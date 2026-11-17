@@ -114,7 +114,7 @@ class RevueSecuriteEtape2Test extends TestCase
         $this->assertSame(9975, reglage('taxes.tvq_taux')); // taux masqué : ni validé ni changé
 
         $this->from(route('garage.parametres.regles'))->followingRedirects()
-            ->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '999', 'preavis_minimal_heures' => '1', 'horizon_jours' => '60', 'pas_minutes' => '30'])
+            ->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '999', 'preavis_minimal_heures' => '1', 'horizon_jours' => '60', 'pas_minutes' => '30', 'plafond_a_venir' => '3'])
             ->assertSee('Rien n\'a été enregistré', false);
     }
 
@@ -185,7 +185,7 @@ class RevueSecuriteEtape2Test extends TestCase
     public function test_un_preavis_qui_mange_l_horizon_est_refuse(): void
     {
         $this->actingAs($this->proprietaire, 'garage')
-            ->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '48', 'preavis_minimal_heures' => '168', 'horizon_jours' => '7', 'pas_minutes' => '30'])
+            ->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '48', 'preavis_minimal_heures' => '168', 'horizon_jours' => '7', 'pas_minutes' => '30', 'plafond_a_venir' => '3'])
             ->assertSessionHasErrors('preavis_minimal_heures');
     }
 

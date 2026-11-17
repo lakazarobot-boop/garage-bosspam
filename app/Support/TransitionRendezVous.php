@@ -7,6 +7,7 @@ use App\Enums\StatutRendezVous;
 use App\Exceptions\AucunChangement;
 use App\Exceptions\CalendrierOccupe;
 use App\Exceptions\CreneauPris;
+use App\Exceptions\PlafondAtteint;
 use App\Exceptions\RendezVousNonModifiable;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
@@ -37,6 +38,12 @@ final class TransitionRendezVous
         return self::sousVerrou(function () use ($client, $service, $vehicule, $adresse, $debut, $notes, $auteur) {
             // Relu sous verrou : actif, durée et prix tels qu'ils sont à l'instant d'écrire (revue Pat, H4).
             $service = Service::query()->findOrFail($service->getKey());
+
+            // Plafond de rendez-vous à venir (décision du créateur, 2026-11-17) : compté SOUS VERROU, deux onglets
+            // ne le dépassent pas. Le garage n'y est pas soumis.
+            if ($auteur === null && $client->plafondAtteint()) {
+                throw new PlafondAtteint;
+            }
 
             if (! $service->is_active || ! CalculCreneaux::estLibre($service, $debut)) {
                 throw new CreneauPris;

@@ -5,7 +5,7 @@
             <h1 class="text-3xl font-extrabold">Bonjour {{ $client->first_name }}</h1>
             <p class="text-texte-2">Votre espace client {{ reglage('garage.nom') }}.</p>
         </div>
-        <x-bouton href="{{ route('client.reservation.nouvelle') }}"><x-icone nom="calendar-check" /> Prendre rendez-vous</x-bouton>
+        @include('client._prendre-rendez-vous')
     </div>
 
     <section aria-labelledby="titre-prochain" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">

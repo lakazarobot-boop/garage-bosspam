@@ -140,17 +140,18 @@ class ParametresTest extends TestCase
         $this->actingAs($this->proprietaire, 'garage');
 
         $this->put(route('garage.parametres.regles.update'), [
-            'delai_modification_heures' => '24', 'preavis_minimal_heures' => '12', 'horizon_jours' => '90', 'pas_minutes' => '15',
+            'delai_modification_heures' => '24', 'preavis_minimal_heures' => '12', 'horizon_jours' => '90', 'pas_minutes' => '15', 'plafond_a_venir' => '5',
         ])->assertSessionHasNoErrors();
 
         $this->assertSame(24, reglage('rdv.delai_modification_heures'));
         $this->assertSame(12, reglage('rdv.preavis_minimal_heures'));
         $this->assertSame(90, reglage('rdv.horizon_jours'));
         $this->assertSame(15, reglage('rdv.pas_minutes'));
+        $this->assertSame(5, reglage('rdv.plafond_a_venir'));
 
         $this->put(route('garage.parametres.regles.update'), [
-            'delai_modification_heures' => '200', 'preavis_minimal_heures' => '-1', 'horizon_jours' => '3', 'pas_minutes' => '20',
-        ])->assertSessionHasErrors(['delai_modification_heures', 'preavis_minimal_heures', 'horizon_jours', 'pas_minutes']);
+            'delai_modification_heures' => '200', 'preavis_minimal_heures' => '-1', 'horizon_jours' => '3', 'pas_minutes' => '20', 'plafond_a_venir' => '0',
+        ])->assertSessionHasErrors(['delai_modification_heures', 'preavis_minimal_heures', 'horizon_jours', 'pas_minutes', 'plafond_a_venir']);
     }
 
     public function test_tester_une_adresse(): void
@@ -181,7 +182,7 @@ class ParametresTest extends TestCase
 
         $this->put(route('garage.parametres.frais.update'), $this->fraisTaxes(['taxes_actives' => '1']))->assertForbidden();
         $this->put(route('garage.parametres.garage.update'), $this->coordonnees(['telephone' => '514-555-0000']))->assertForbidden();
-        $this->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '1', 'preavis_minimal_heures' => '0', 'horizon_jours' => '7', 'pas_minutes' => '15'])->assertForbidden();
+        $this->put(route('garage.parametres.regles.update'), ['delai_modification_heures' => '1', 'preavis_minimal_heures' => '0', 'horizon_jours' => '7', 'pas_minutes' => '15', 'plafond_a_venir' => '9'])->assertForbidden();
         $this->post(route('garage.parametres.frais.tester'), ['test_code_postal' => 'H2X 1Y4'])->assertForbidden();
 
         $this->assertDatabaseCount('settings', 0);

@@ -39,6 +39,7 @@ final class Reglages
             'rdv.preavis_minimal_heures' => 24,
             'rdv.horizon_jours' => 60,
             'rdv.pas_minutes' => 30,
+            'rdv.plafond_a_venir' => 3,
             'deplacement.frais_hors_ile_cents' => 6000,
             'taxes.actives' => false,
             'taxes.tps_taux' => 5000,

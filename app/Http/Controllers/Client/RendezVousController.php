@@ -16,9 +16,11 @@ class RendezVousController extends Controller
     public function index(Request $request): View
     {
         $client = $request->user('client');
+        $aVenir = $client->appointments()->aVenir()->with(['service', 'vehicle'])->get();
 
         return view('client.rendez-vous.index', [
-            'aVenir' => $client->appointments()->aVenir()->with(['service', 'vehicle'])->get(),
+            'aVenir' => $aVenir,
+            'plafondAtteint' => $aVenir->count() >= (int) reglage('rdv.plafond_a_venir'),
             'passes' => $client->appointments()
                 ->where(fn ($q) => $q->where('starts_at', '<', now())->orWhereNotIn('status', ['en_attente', 'confirme', 'proposition']))
                 ->with(['service', 'vehicle'])->latest('starts_at')->paginate(15),

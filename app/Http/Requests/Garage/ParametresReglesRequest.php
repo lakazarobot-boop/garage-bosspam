@@ -6,7 +6,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** Règles des rendez-vous (cahier M10) : 48 h (D8), préavis, horizon de 60 jours, pas de 30 min. */
+/** Règles des rendez-vous (cahier M10) : 48 h (D8), préavis, horizon de 60 jours, pas de 30 min, plafond de 3 (2026-11-17). */
 class ParametresReglesRequest extends FormRequest
 {
     public const LIBELLES = [
@@ -14,6 +14,7 @@ class ParametresReglesRequest extends FormRequest
         'rdv.preavis_minimal_heures' => 'préavis minimal',
         'rdv.horizon_jours' => 'horizon de réservation',
         'rdv.pas_minutes' => 'pas des créneaux',
+        'rdv.plafond_a_venir' => 'rendez-vous à venir par client',
     ];
 
     public const PAS = [15, 30, 60];
@@ -31,6 +32,7 @@ class ParametresReglesRequest extends FormRequest
             'preavis_minimal_heures' => ['required', 'integer', 'between:0,168'],
             'horizon_jours' => ['required', 'integer', 'between:7,365'],
             'pas_minutes' => ['required', 'integer', Rule::in(self::PAS)],
+            'plafond_a_venir' => ['required', 'integer', 'between:1,10'],
         ];
     }
 
@@ -58,6 +60,7 @@ class ParametresReglesRequest extends FormRequest
             'rdv.preavis_minimal_heures' => (int) $v['preavis_minimal_heures'],
             'rdv.horizon_jours' => (int) $v['horizon_jours'],
             'rdv.pas_minutes' => (int) $v['pas_minutes'],
+            'rdv.plafond_a_venir' => (int) $v['plafond_a_venir'],
         ];
     }
 
@@ -69,6 +72,7 @@ class ParametresReglesRequest extends FormRequest
             'preavis_minimal_heures' => 'préavis minimal',
             'horizon_jours' => 'horizon de réservation',
             'pas_minutes' => 'pas des créneaux',
+            'plafond_a_venir' => 'rendez-vous à venir par client',
         ];
     }
 }
