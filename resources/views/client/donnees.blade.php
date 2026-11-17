@@ -1,11 +1,12 @@
 {{-- Loi 25 : « Mes données », version lisible et imprimable (la même chose que le fichier JSON). --}}
 @php
-    $lisible = fn ($valeur) => match (true) {
+    $lisible = fn ($valeur, string $champ = '') => match (true) {
         $valeur === null || $valeur === '' => '—',
         is_bool($valeur) => $valeur ? 'oui' : 'non',
+        is_int($valeur) && str_ends_with($champ, '_cents') => \App\Support\Format::montant($valeur),
         default => (string) $valeur,
     };
-    $libelle = fn (string $cle) => ucfirst(str_replace('_', ' ', $cle));
+    $libelle = fn (string $cle) => \App\Support\DonneesClient::libelle($cle);
 @endphp
 <x-layouts.client titre="Mes données">
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -24,7 +25,7 @@
             <h2 id="titre-{{ $cle }}" class="text-lg font-bold">{{ $titre }}</h2>
             <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
                 @foreach (\Illuminate\Support\Arr::dot($donnees[$cle]) as $champ => $valeur)
-                    <div><dt class="text-sm font-semibold text-texte-3">{{ $libelle(str_replace('.', ' — ', $champ)) }}</dt><dd class="break-words">{{ $lisible($valeur) }}</dd></div>
+                    <div><dt class="text-sm font-semibold text-texte-3">{{ $libelle($champ) }}</dt><dd class="break-words">{{ $lisible($valeur, $champ) }}</dd></div>
                 @endforeach
             </dl>
         </section>
@@ -37,7 +38,7 @@
                 <dl class="grid gap-x-6 gap-y-2 border-t border-separateur pt-3 sm:grid-cols-2">
                     @foreach (\Illuminate\Support\Arr::dot($element) as $champ => $valeur)
                         @continue(is_array($valeur))
-                        <div><dt class="text-sm font-semibold text-texte-3">{{ $libelle(str_replace('.', ' — ', $champ)) }}</dt><dd class="break-words">{{ $lisible($valeur) }}</dd></div>
+                        <div><dt class="text-sm font-semibold text-texte-3">{{ $libelle($champ) }}</dt><dd class="break-words">{{ $lisible($valeur, $champ) }}</dd></div>
                     @endforeach
                 </dl>
             @empty

@@ -54,6 +54,18 @@
 
     <main id="contenu" class="flex-1 px-4 py-8 sm:py-10">
         <div class="mx-auto max-w-5xl space-y-8">
+            {{-- Loi 25 (revue Pat, étape 6, D15) : la politique a changé depuis le consentement du client → bandeau, jusqu'à
+                 60 jours après la date de la nouvelle version (dès l'annonce, si elle s'applique plus tard). Directives php
+                 d'une ligne seulement dans ce gabarit : un bloc ouvrant-fermant mêlé à elles avalerait tout ce qui les sépare. --}}
+            @php($datePolitique = \Illuminate\Support\Carbon::parse(config('garage.politique_date')))
+            @php($politiqueChangee = $client->privacy_policy_version && $client->privacy_policy_version !== config('garage.politique_version') && now()->lt($datePolitique->copy()->addDays(60)))
+            @if ($politiqueChangee)
+                <p class="flex items-start gap-2 rounded-xl border border-separateur bg-section px-4 py-3 text-texte-2" role="status">
+                    <x-icone nom="shield-check" class="mt-0.5 shrink-0 text-marque" />
+                    <span>Notre politique de confidentialité {{ $datePolitique->isFuture() ? 'change le' : 'a changé le' }} {{ \App\Support\Format::date($datePolitique) }}.
+                        <a href="{{ route('confidentialite') }}" class="font-semibold text-marque underline underline-offset-4">Lire la nouvelle version</a></span>
+                </p>
+            @endif
             <x-flash />
             {{ $slot }}
         </div>

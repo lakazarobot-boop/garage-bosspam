@@ -16,9 +16,13 @@
                 <div><dt class="sr-only">Nom</dt><dd class="font-bold text-texte">{{ $r['garage.nom'] }} <span class="font-normal text-texte-3">({{ $r['garage.nom_legal'] }})</span></dd></div>
                 <div><dt class="sr-only">Téléphone</dt><dd>{{ $r['garage.telephone'] }} · {{ $r['garage.courriel'] }}</dd></div>
                 <div><dt class="inline font-semibold text-texte">Zone :</dt> <dd class="inline">{{ $r['garage.zone'] }}</dd></div>
+                <div><dt class="inline font-semibold text-texte">Adresse postale :</dt> <dd class="inline">{{ $r['garage.adresse_postale'] ?? '—' }}</dd></div>
                 <div><dt class="inline font-semibold text-texte">Responsable des renseignements personnels :</dt>
                     <dd class="inline">{{ $r['confidentialite.responsable_nom'] ?? ($responsableParDefaut ? $responsableParDefaut.' (propriétaire, par défaut)' : 'le propriétaire') }}</dd></div>
             </dl>
+            @if (blank($r['garage.adresse_postale']))
+                <p class="flex items-start gap-2 rounded-xl bg-attente-fond px-3 py-2 text-attente"><x-icone nom="info" class="mt-0.5 shrink-0" /> <span><strong>Adresse postale manquante</strong> : les rappels de vidange ne partent pas (la loi l'exige au bas de ces courriels).</span></p>
+            @endif
             <p><a href="{{ route('garage.parametres.garage') }}" class="inline-flex min-h-11 items-center gap-1 font-semibold text-marque underline underline-offset-4">Modifier <x-icone nom="chevron-right" class="size-4" /></a></p>
         </article>
 

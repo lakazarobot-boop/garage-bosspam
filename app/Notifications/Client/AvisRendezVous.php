@@ -35,6 +35,8 @@ class AvisRendezVous extends AvisBase
                 array_values(array_filter(["Le garage ne peut pas faire le rendez-vous du **{$quand}** ({$service}).", $motif, "Pour en parler : {$telephone}."])), 'Voir mon rendez-vous'],
             'deplace' => ['Rendez-vous modifié', 'Rendez-vous modifié par le garage',
                 ["Le garage a modifié votre rendez-vous : **{$service}**, le **{$quand}**, au {$adresse}.", "Une question ? {$telephone}."], 'Voir mon rendez-vous'],
+            'deplace_confirme' => ['Rendez-vous confirmé, avec des changements', 'Rendez-vous confirmé et modifié par le garage',
+                ["Votre rendez-vous est confirmé, avec des changements : **{$service}**, le **{$quand}**, au {$adresse}.", "Une question ? {$telephone}."], 'Voir mon rendez-vous'],
             'propose' => ['Le garage vous propose une autre date', 'Autre date proposée',
                 array_values(array_filter([
                     "Pour votre rendez-vous du **{$quand}** ({$service}), le garage vous propose le **".($proposition ? Format::date($proposition->starts_at).', '.Format::heureRonde($proposition->starts_at) : '—').'**.',

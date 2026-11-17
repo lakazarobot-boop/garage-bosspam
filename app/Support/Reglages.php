@@ -33,6 +33,9 @@ final class Reglages
             'garage.telephone' => config('garage.telephone'),
             'garage.courriel' => config('garage.courriel'),
             'garage.zone' => config('garage.zone'),
+            // LCAP (revue Pat, étape 6, D11) : adresse postale de l'expéditeur, exigée dans un message commercial comme le
+            // rappel de vidange. Une case postale suffit. Vide : aucun rappel de vidange ne part.
+            'garage.adresse_postale' => null,
             'confidentialite.responsable_nom' => null,
             'confidentialite.responsable_courriel' => null,
             'rdv.delai_modification_heures' => 48,

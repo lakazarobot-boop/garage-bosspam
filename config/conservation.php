@@ -25,6 +25,10 @@ return [
     // Compte d'un employé parti : détruit 12 mois après sa désactivation.
     'employe_parti_mois' => 12,
 
-    // Journal d'activité du personnel et avis de la cloche : 12 mois.
+    // Journal d'activité du personnel, avis de la cloche et journaux du serveur : 12 mois.
     'journal_mois' => 12,
+
+    // Dossier des journaux du serveur purgés après `journal_mois` (revue Pat, étape 6, D16). Les tests le pointent
+    // ailleurs (phpunit.xml) : une horloge simulée dans trois ans effacerait sinon les vrais journaux du poste.
+    'dossier_journaux' => env('CONSERVATION_DOSSIER_JOURNAUX', storage_path('logs')),
 ];

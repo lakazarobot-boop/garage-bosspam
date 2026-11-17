@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Rappels planifiés (modélisation § 7, n° 12 et 14). Chaque envoi est marqué AVANT de partir (une seule fois, même si
- * la tâche repasse) ; un client à la corbeille ou qui a demandé la suppression de son compte ne reçoit plus rien.
+ * la tâche repasse). Le rappel de la veille accompagne tout rendez-vous confirmé encore prévu, même si le client a
+ * demandé la suppression de son compte (le rendez-vous a lieu avant ; revue Pat, étape 6, D9) ; le rappel de
+ * vidange, message commercial, ne part plus dès la demande.
  */
 final class Rappels
 {
@@ -28,7 +30,6 @@ final class Rappels
         $nombre = 0;
         $ids = Appointment::query()->where('status', StatutRendezVous::Confirme->value)->whereNull('reminder_sent_at')
             ->whereBetween('starts_at', [today()->addDay(), today()->addDays(2)->subSecond()])
-            ->whereHas('client', fn ($q) => $q->whereNull('deletion_requested_at'))
             ->pluck('id');
 
         foreach ($ids as $id) {
@@ -53,11 +54,19 @@ final class Rappels
         return $nombre;
     }
 
-    /** Rappel de vidange : consenti, bientôt due ou requise, une fois par cycle (remis à zéro à la vidange suivante). */
+    /**
+     * Rappel de vidange : consenti, bientôt due ou requise, une fois par cycle (remis à zéro à la vidange suivante).
+     * Message commercial (LCAP) : sans adresse postale du garage dans les réglages, rien ne part (revue Pat, D11).
+     */
     public static function vidange(): int
     {
+        if (! self::vidangePeutPartir()) {
+            return 0;
+        }
+
         $nombre = 0;
-        $vehicules = Vehicle::query()->where('oil_reminders_enabled', true)->whereNotNull('oil_reminders_consented_at')->whereNull('oil_reminder_sent_at')
+        $vehicules = Vehicle::query()->where('oil_reminders_enabled', true)->whereNotNull('oil_reminders_consented_at')
+            ->whereNull('oil_reminders_withdrawn_at')->whereNull('oil_reminder_sent_at')
             ->whereHas('client', fn ($q) => $q->whereNull('deletion_requested_at')->where('status', '!=', StatutClient::Desactive->value))
             ->with('client')->get();
 
@@ -72,5 +81,11 @@ final class Rappels
         }
 
         return $nombre;
+    }
+
+    /** LCAP : l'adresse postale de l'expéditeur est réglée (Paramètres → Le garage). */
+    public static function vidangePeutPartir(): bool
+    {
+        return filled(reglage('garage.adresse_postale'));
     }
 }

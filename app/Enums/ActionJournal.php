@@ -22,6 +22,7 @@ enum ActionJournal: string
     case ClientSuppressionDemandee = 'client.suppression_demandee';
     case ClientSuppressionAnnulee = 'client.suppression_annulee';
     case ClientDetruit = 'client.detruit';
+    case ClientDossierGarde = 'client.dossier_garde';
 
     case EmployeInvite = 'employe.invite';
     case EmployeInvitationRenvoyee = 'employe.invitation_renvoyee';
@@ -70,6 +71,7 @@ enum ActionJournal: string
             self::ClientSuppressionDemandee => 'a demandé la suppression de son compte (Loi 25)',
             self::ClientSuppressionAnnulee => 'a annulé sa demande de suppression de compte',
             self::ClientDetruit => 'a supprimé définitivement le client et ses données (Loi 25)',
+            self::ClientDossierGarde => 'a gardé le dossier du client, avisé de sa suppression (le client a répondu)',
             self::DemandeConvertie => 'a converti en client la demande',
             self::DemandeRefusee => 'a refusé la demande',
             self::DemandeArchivee => 'a archivé la demande',

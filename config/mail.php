@@ -79,12 +79,12 @@ return [
             'transport' => 'array',
         ],
 
+        // Revue Pat, étape 6 (D18) : JAMAIS « log » dans le repli hors du poste local. Un courriel non parti finirait
+        // en clair dans le journal (lien de réinitialisation et son jeton, code d'activation, courriel du client), et
+        // l'échec serait silencieux (aucune exception : l'avis des 35 mois serait compté comme parti).
         'failover' => [
             'transport' => 'failover',
-            'mailers' => [
-                'smtp',
-                'log',
-            ],
+            'mailers' => env('APP_ENV') === 'local' ? ['smtp', 'log'] : ['smtp'],
             'retry_after' => 60,
         ],
 

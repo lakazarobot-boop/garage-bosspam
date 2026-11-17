@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\User;
+use App\Notifications\AvisBase;
 use App\Notifications\Client\AvisRendezVous as AvisClient;
 use App\Notifications\Garage\AvisRendezVous as AvisGarage;
 use Illuminate\Notifications\Notification;
@@ -19,7 +20,8 @@ use Throwable;
  * Les avis (cahier M12, modélisation § 7) : courriel + cloche. Une seule porte pour les envoyer.
  *
  * - « Garage » = le propriétaire et les employés ACTIFS qui ont le droit concerné ; la cloche pour tous, le courriel
- *   seulement à qui ne l'a pas coupé (`users.notify_by_email`, voir User::via des avis).
+ *   seulement si ni le propriétaire ni l'employé ne l'ont coupé (User::recoitLesAvisParCourriel). Le droit est gardé
+ *   avec l'avis : la cloche ne montre que ce que les droits ACTUELS laissent voir (User::avisVisibles).
  * - Tout part APRÈS la réponse (`defer`) : une lenteur du serveur de courriel ne bloque jamais une page (§ 7).
  * - Un échec d'envoi est journalisé SANS adresse courriel (Loi 25) et ne casse rien.
  */
@@ -33,6 +35,7 @@ final class Avis
         'accepte' => ['client' => 'confirme'],                                            // 5
         'refuse' => ['client' => 'refuse'],                                               // 6
         'deplace_par_garage' => ['client' => 'deplace'],                                  // 7
+        'deplace_et_confirme_par_garage' => ['client' => 'deplace_confirme'],             // 7 + 5 (revue Pat, D13)
         'propose' => ['client' => 'propose'],                                             // 8
         'proposition_acceptee' => ['garage' => 'proposition_acceptee'],                  // 9
         'proposition_refusee' => ['garage' => 'proposition_refusee'],                    // 9
@@ -67,6 +70,10 @@ final class Avis
     /** Le personnel qui a ce droit (le propriétaire l'a toujours) ; `null` = le propriétaire seulement. */
     public static function auGarage(?string $droit, Notification $avis): void
     {
+        if ($avis instanceof AvisBase) {
+            $avis->droit = $droit;
+        }
+
         self::apres(fn () => Envoi::send(self::personnel($droit), $avis), 'garage '.($droit ?? 'propriétaire'));
     }
 

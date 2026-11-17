@@ -14,12 +14,16 @@ class ParametresGarageRequest extends FormRequest
         'garage.telephone' => 'téléphone',
         'garage.courriel' => 'courriel',
         'garage.zone' => 'zone desservie',
+        'garage.adresse_postale' => 'adresse postale',
         'confidentialite.responsable_nom' => 'responsable de la protection des renseignements',
         'confidentialite.responsable_courriel' => 'courriel du responsable',
     ];
 
     /** Lettres, chiffres, espaces et ' ’ - & . , seulement : ni crochet, ni parenthèse, ni signe de mise en forme. */
     private const TEXTE_SUR = '/^[\pL\pN][\pL\pN \'’&.,\-]*$/u';
+
+    /** Adresse postale : comme le texte sûr, plus # et / (« C.P. 1234 », « 12/3, rue … »). */
+    private const ADRESSE_SURE = '/^[\pL\pN][\pL\pN \'’&.,\-#\/]*$/u';
 
     /** « pirate.example » : un point suivi d'une lettre, comme dans une adresse web. */
     private const ADRESSE_WEB = '/\.\pL/u';
@@ -40,6 +44,7 @@ class ParametresGarageRequest extends FormRequest
             'telephone' => ClientRequest::normaliserTelephone($this->input('telephone')),
             'courriel' => $courriel($this->input('courriel')),
             'zone' => $nettoyer($this->input('zone')),
+            'adresse_postale' => $nettoyer($this->input('adresse_postale')),
             'responsable_nom' => $nettoyer($this->input('responsable_nom')),
             'responsable_courriel' => $courriel($this->input('responsable_courriel')),
         ]);
@@ -55,6 +60,7 @@ class ParametresGarageRequest extends FormRequest
             'telephone' => ['required', 'string', 'regex:/^\d{3}-\d{3}-\d{4}$/'],
             'courriel' => ['required', 'string', 'email:rfc', 'max:190'],
             'zone' => ['required', 'string', 'max:60', 'regex:'.self::TEXTE_SUR, 'not_regex:'.self::ADRESSE_WEB],
+            'adresse_postale' => ['nullable', 'string', 'max:160', 'regex:'.self::ADRESSE_SURE, 'not_regex:/(www|https?)\s*\./iu'],
             'responsable_nom' => ['nullable', 'string', 'max:80', 'regex:'.self::TEXTE_SUR],
             'responsable_courriel' => ['nullable', 'string', 'email:rfc', 'max:190'],
         ];
@@ -76,6 +82,7 @@ class ParametresGarageRequest extends FormRequest
             'garage.telephone' => $v['telephone'],
             'garage.courriel' => $v['courriel'],
             'garage.zone' => $v['zone'],
+            'garage.adresse_postale' => $v['adresse_postale'] ?? null,
         ];
 
         if ($this->user('garage')->estProprietaire()) {
@@ -91,7 +98,7 @@ class ParametresGarageRequest extends FormRequest
     {
         return [
             'nom' => 'nom affiché', 'nom_legal' => 'nom légal', 'telephone' => 'téléphone', 'courriel' => 'courriel',
-            'zone' => 'zone desservie', 'responsable_nom' => 'nom du responsable', 'responsable_courriel' => 'courriel du responsable',
+            'zone' => 'zone desservie', 'adresse_postale' => 'adresse postale', 'responsable_nom' => 'nom du responsable', 'responsable_courriel' => 'courriel du responsable',
         ];
     }
 
@@ -105,6 +112,7 @@ class ParametresGarageRequest extends FormRequest
             'nom.regex' => $caracteres, 'nom_legal.regex' => $caracteres, 'zone.regex' => $caracteres,
             'nom.not_regex' => 'Pas d\'adresse web dans le nom.', 'nom_legal.not_regex' => 'Pas d\'adresse web dans le nom.',
             'zone.not_regex' => 'Pas d\'adresse web dans la zone.', 'responsable_nom.regex' => $caracteres,
+            'adresse_postale.regex' => 'Lettres, chiffres, espaces et \' - & . , # / seulement.', 'adresse_postale.not_regex' => 'Pas d\'adresse web dans l\'adresse postale.',
         ];
     }
 }

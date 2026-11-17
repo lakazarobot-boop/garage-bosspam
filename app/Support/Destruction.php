@@ -52,6 +52,9 @@ final class Destruction
                 DB::table('notifications')->where('data', 'like', '%"demande":"'.$ref.'"%')->delete();
             }
 
+            // La clé de cette table est le COURRIEL : un jeton jamais utilisé le gardait pour toujours (revue Pat, étape 6, D4).
+            DB::table(config('auth.passwords.clients.table'))->where('email', $client->email)->delete();
+
             $client->forceDelete(); // véhicules, rendez-vous, journal et propositions suivent (clés étrangères en cascade)
 
             return ['clients' => 1, 'vehicules' => $vehicules->count(), 'rendez_vous' => $rendezVous->count(), 'photos' => $photos->count(), 'demandes' => $demandes->count()];

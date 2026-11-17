@@ -13,7 +13,7 @@
             <input type="hidden" name="receives_emails" value="0">
             <input type="checkbox" name="receives_emails" value="1" class="mt-1 size-5 accent-marque" @checked(old('receives_emails', $employe->receives_emails ?? true))>
             <span><span class="block font-semibold">Recevoir les avis par courriel</span>
-                <span class="block text-texte-2">Nouvelles demandes, rendez-vous à valider… selon ses droits (à partir de l'étape 6).</span></span>
+                <span class="block text-texte-2">Nouvelles demandes, rendez-vous à valider… selon ses droits. Décoché : la cloche seulement, quoi qu'il choisisse de son côté.</span></span>
         </label>
     </fieldset>
 

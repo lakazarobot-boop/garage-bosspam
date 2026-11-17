@@ -9,17 +9,25 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Base des avis de l'étape 6 (modélisation § 7) : le même contenu va au courriel et à la cloche.
- * Canaux : un visiteur sans compte → courriel ; un membre du personnel → cloche, et courriel s'il ne l'a pas coupé ;
- * un client → courriel et cloche. Toute valeur saisie passe par Gabarit::texte() (Markdown échappé).
+ * Canaux : un visiteur sans compte → courriel ; un membre du personnel → cloche, et courriel si NI le propriétaire
+ * (case « Recevoir les avis par courriel » de sa fiche, `receives_emails`) NI lui-même (`notify_by_email`, page
+ * « Avis ») ne l'ont coupé (revue Pat, étape 6, D3) ; un client → courriel et cloche.
+ * Toute valeur saisie passe par Gabarit::texte() (Markdown échappé).
  */
 abstract class AvisBase extends Notification
 {
+    /**
+     * Le droit qui fait recevoir cet avis au personnel (posé par Avis::auGarage ; `null` = le propriétaire seul).
+     * Gardé dans la cloche : un employé à qui l'on retire le droit ne voit plus ces avis (revue Pat, étape 6, D10).
+     */
+    public ?string $droit = null;
+
     /** @return list<string> */
     public function via(object $notifiable): array
     {
         return match (true) {
             $notifiable instanceof AnonymousNotifiable => ['mail'],
-            $notifiable instanceof User => $notifiable->notify_by_email ? ['mail', 'database'] : ['database'],
+            $notifiable instanceof User => $notifiable->recoitLesAvisParCourriel() ? ['mail', 'database'] : ['database'],
             default => $this->cloche() ? ['mail', 'database'] : ['mail'],
         };
     }
@@ -56,6 +64,7 @@ abstract class AvisBase extends Notification
     {
         $c = $this->contenu($notifiable);
 
-        return ['titre' => $c['titre'], 'texte' => $c['texte'], 'lien' => $c['lien']] + ($c['cles'] ?? []);
+        return ['titre' => $c['titre'], 'texte' => $c['texte'], 'lien' => $c['lien']] + ($c['cles'] ?? [])
+            + ($notifiable instanceof User ? ['droit' => $this->droit ?? User::AVIS_DU_PROPRIETAIRE] : []);
     }
 }

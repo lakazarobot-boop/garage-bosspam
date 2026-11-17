@@ -54,7 +54,9 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // Journal quotidien (revue Pat, étape 6, D16) : la politique promet 12 mois au plus pour les journaux du
+            // serveur. Un fichier par jour, 365 gardés ; Conservation::purger efface aussi tout fichier plus vieux.
+            'channels' => explode(',', (string) env('LOG_STACK', 'daily')),
             'ignore_exceptions' => false,
         ],
 
@@ -69,7 +71,7 @@ return [
             'driver' => 'daily',
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
-            'max_files' => env('LOG_DAILY_DAYS', 14),
+            'max_files' => env('LOG_DAILY_DAYS', 365),
             'replace_placeholders' => true,
         ],
 

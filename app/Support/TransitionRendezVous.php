@@ -12,6 +12,7 @@ use App\Exceptions\HorsRegles;
 use App\Exceptions\PlafondAtteint;
 use App\Exceptions\RendezVousChange;
 use App\Exceptions\RendezVousNonModifiable;
+use App\Exceptions\SuppressionEnCours;
 use App\Exceptions\TransitionInterdite;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
@@ -64,6 +65,7 @@ final class TransitionRendezVous
         self::verifierVehicule($vehicule, $client);
 
         return self::annoncer(fn (Appointment $r) => $r->status === StatutRendezVous::Confirme ? 'reserve_confirme' : 'reserve_en_attente', self::sousVerrou(function () use ($client, $service, $vehicule, $adresse, $debut, $notes) {
+            self::verifierSansSuppression($client, false);
             // Relu sous verrou : actif, durée et prix tels qu'ils sont à l'instant d'écrire (revue Pat, H4).
             $service = Service::query()->findOrFail($service->getKey());
 
@@ -236,6 +238,7 @@ final class TransitionRendezVous
         self::verifierVehicule($vehicule, $client);
 
         return self::annoncer('pris_par_garage', self::sousVerrou(function () use ($auteur, $client, $service, $vehicule, $adresse, $debut, $duree, $fraisCents, $notesClient, $notesInternes, $forcer) {
+            self::verifierSansSuppression($client, true);
             $service = Service::query()->findOrFail($service->getKey());
             self::verifierHoraireGarage($service, $debut, $duree, $service->buffer_minutes, null, $forcer);
 
@@ -464,9 +467,11 @@ final class TransitionRendezVous
 
             self::consigner($rdv, $auteur, $proposer ? 'propose' : 'modifie_par_garage', $avant, $vers, $details);
             // Le client est avisé d'une autre date proposée, ou d'un changement qui le concerne (jamais des notes internes).
+            // Une demande en attente (ou une autre date proposée) à laquelle le garage applique une heure devient
+            // CONFIRMÉE : le courriel le dit (revue Pat, étape 6, D13).
             $evenement = match (true) {
                 $proposer => 'propose',
-                array_intersect($champs, self::CHAMPS_VUS_PAR_LE_CLIENT) !== [] => 'deplace_par_garage',
+                array_intersect($champs, self::CHAMPS_VUS_PAR_LE_CLIENT) !== [] => $avant !== $vers && $vers === StatutRendezVous::Confirme ? 'deplace_et_confirme_par_garage' : 'deplace_par_garage',
                 default => null,
             };
             $rdv->client->noterActivite();
@@ -658,6 +663,16 @@ final class TransitionRendezVous
             'travel_zone' => $zone,
             'travel_fee_cents' => Deplacement::frais($zone),
         ];
+    }
+
+    /** Suppression du compte demandée : aucun nouveau rendez-vous (revue Pat, étape 6, D9). Relu sous verrou. */
+    private static function verifierSansSuppression(Client $client, bool $parLeGarage): void
+    {
+        $frais = Client::withTrashed()->find($client->getKey(), ['id', 'deletion_requested_at']);
+
+        if ($frais?->deletion_requested_at !== null) {
+            throw $parLeGarage ? SuppressionEnCours::pourLeGarage($frais) : SuppressionEnCours::pourLeClient();
+        }
     }
 
     /** Le véhicule doit être celui du client (revue Pat, E4a : la porte ne se fie pas au seul contrôleur). */

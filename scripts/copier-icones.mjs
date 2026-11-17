@@ -25,6 +25,8 @@ const icones = [
     'receipt', 'building-2', 'timer', 'hourglass', 'calculator', 'calendar-range', 'info',
     // Étape 3 : espace client, réservation, demandes
     'camera', 'navigation', 'message-square', 'archive', 'ban', 'chevron-left',
+    // Étape 6 : arrêt des rappels de vidange
+    'bell-off',
 ];
 
 mkdirSync(cible, { recursive: true });

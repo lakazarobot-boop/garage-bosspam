@@ -32,8 +32,10 @@
                     <dd class="text-texte-2">Nom, courriel, téléphone, ville et code postal, véhicule, service souhaité, message et photos que vous choisissez de joindre. Pour vous répondre et, si vous le voulez, ouvrir votre dossier de client.</dd></div>
                 <div><dt class="font-bold">Si vous êtes client (compte ouvert par le garage)</dt>
                     <dd class="text-texte-2">Vos coordonnées et l'adresse où intervenir ; vos véhicules (marque, modèle, année, plaque, NIV, kilométrage, vidanges, pneus, photos, notes) ; vos rendez-vous (dates, services, adresse, estimation, vos mots, vos photos). Pour prendre et faire vos rendez-vous, vous en aviser par courriel, et suivre l'entretien de vos véhicules.</dd></div>
+                <div><dt class="font-bold">Notes du garage</dt>
+                    <dd class="text-texte-2">Le garage peut noter sur votre dossier et sur vos rendez-vous ce qui sert à bien faire le travail (accès au véhicule, consignes, observations). Ces notes internes ne paraissent pas dans votre espace client ; vous y avez accès sur demande à notre responsable (section 8).</dd></div>
                 <div><dt class="font-bold">Rappels de vidange</dt>
-                    <dd class="text-texte-2">Seulement si vous les demandez, véhicule par véhicule. Nous gardons la date de votre accord. Chaque rappel contient un lien pour l'arrêter d'un clic.</dd></div>
+                    <dd class="text-texte-2">Seulement si vous les demandez, véhicule par véhicule. Nous gardons la date de votre accord et, si vous les arrêtez, la date de l'arrêt. Chaque rappel contient un lien pour les arrêter, sans vous connecter.</dd></div>
                 <div><dt class="font-bold">Notre équipe</dt>
                     <dd class="text-texte-2">Le compte de chaque employé et un journal de ses gestes (sans vos données), pour la sécurité.</dd></div>
                 <div><dt class="font-bold">Fonctionnement du site</dt>
@@ -101,7 +103,7 @@
 
         <section aria-labelledby="p-changements" class="space-y-3">
             <h2 id="p-changements" class="text-2xl font-bold">9. Changements</h2>
-            <p>Si cette politique change, nous publions ici la nouvelle version, avec sa date, et nous vous prévenons par courriel avant tout changement important.</p>
+            <p>Si cette politique change, nous publions ici la nouvelle version, avec sa date, et votre espace client l'annonce par un bandeau. Avant tout changement important (une nouvelle fin, un nouveau destinataire de vos renseignements), nous vous en avisons aussi par courriel ; si le changement demande votre consentement, nous vous le redemandons.</p>
         </section>
     </article>
 </x-layouts.public>

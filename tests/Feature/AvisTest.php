@@ -19,6 +19,7 @@ use App\Notifications\Garage\AvisRendezVous as AvisGarage;
 use App\Notifications\Garage\CompteActive;
 use App\Notifications\Garage\NouvelleDemande;
 use App\Support\Rappels;
+use App\Support\Reglages;
 use App\Support\TransitionRendezVous;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
@@ -162,8 +163,9 @@ class AvisTest extends TestCase
         Notification::assertSentTo($this->client, AvisClient::class, fn ($n) => $n->cas === 'rappel' && $n->rdv->is($demain));
     }
 
-    public function test_rappel_de_vidange_consenti_une_fois_par_cycle_et_arret_d_un_clic(): void
+    public function test_rappel_de_vidange_consenti_une_fois_par_cycle_et_arret_sans_connexion(): void
     {
+        app(Reglages::class)->enregistrer(['garage.adresse_postale' => 'C.P. 1234, succursale Centre, Montréal QC H2J 3V6']);
         $this->vehicule->forceFill(['oil_last_change_date' => '2026-05-20', 'oil_last_change_km' => 100000, 'mileage' => 104500, 'oil_interval_km' => 5000, 'oil_interval_months' => 6])->save();
         $this->assertSame(0, Rappels::vidange()); // pas de consentement
 
@@ -177,20 +179,55 @@ class AvisTest extends TestCase
         $this->vehicule->fresh()->update(['oil_last_change_date' => '2026-11-16', 'oil_last_change_km' => 104500]);
         $this->assertNull($this->vehicule->fresh()->oil_reminder_sent_at);
 
-        // Arrêt d'un clic, sans connexion, par le lien signé du courriel ; un lien forgé est refusé.
+        // Arrêt sans connexion par le lien signé du courriel : le lien ouvre une confirmation (un antivirus qui
+        // pré-ouvre les liens ne coupe rien), le bouton arrête ; un lien forgé est refusé (revue Pat, étape 6, D1).
+        $lien = URL::signedRoute('rappels-vidange.arreter', ['vehicule' => $this->vehicule->ref]);
         $this->get(route('rappels-vidange.arreter', ['vehicule' => $this->vehicule->ref]))->assertForbidden();
-        $this->get(URL::signedRoute('rappels-vidange.arreter', ['vehicule' => $this->vehicule->ref]))->assertOk()->assertSee('plus de rappel de vidange');
-        $this->assertFalse($this->vehicule->fresh()->oil_reminders_enabled);
-        $this->assertNull($this->vehicule->fresh()->oil_reminders_consented_at);
+        $this->post(route('rappels-vidange.arreter', ['vehicule' => $this->vehicule->ref]))->assertForbidden();
+        $this->get($lien)->assertOk()->assertSee('Arrêter les rappels de vidange ?')->assertSee($lien, false);
+        $this->assertTrue($this->vehicule->fresh()->oil_reminders_enabled);
+        $this->post($lien)->assertOk()->assertSee('plus de rappel de vidange');
+        $v = $this->vehicule->fresh();
+        $this->assertFalse($v->oil_reminders_enabled);
+        // LCAP (D12) : la preuve du consentement reste, le retrait est daté ; le redonner repart d'une nouvelle date.
+        $this->assertSame('2026-11-16 09:00', $v->oil_reminders_consented_at->format('Y-m-d H:i'));
+        $this->assertNotNull($v->oil_reminders_withdrawn_at);
+        $this->travelTo(Carbon::parse('2026-11-20 08:00'));
+        $v->update(['oil_reminders_enabled' => true]);
+        $this->assertSame('2026-11-20 08:00', $v->fresh()->oil_reminders_consented_at->format('Y-m-d H:i'));
+        $this->assertNull($v->fresh()->oil_reminders_withdrawn_at);
     }
 
-    public function test_un_client_qui_demande_la_suppression_ne_recoit_plus_de_rappel(): void
+    public function test_sans_adresse_postale_aucun_rappel_de_vidange_ne_part(): void
     {
+        $this->vehicule->forceFill(['oil_last_change_date' => '2026-05-20', 'oil_last_change_km' => 100000, 'mileage' => 104500, 'oil_interval_km' => 5000, 'oil_interval_months' => 6])->save();
+        $this->vehicule->update(['oil_reminders_enabled' => true]);
+
+        $this->assertSame(0, Rappels::vidange()); // LCAP (D11) : adresse postale du garage exigée
+        $this->artisan('vidange:rappels')->expectsOutputToContain('Adresse postale du garage manquante')->assertSuccessful();
+
+        app(Reglages::class)->enregistrer(['garage.adresse_postale' => 'C.P. 1234, succursale Centre, Montréal QC H2J 3V6']);
+        $this->assertSame(1, Rappels::vidange());
+        Notification::assertSentTo($this->client, VidangeBientotDue::class, function (VidangeBientotDue $n) {
+            $courriel = (string) $n->toMail($this->client)->render();
+
+            return str_contains($courriel, 'C.P. 1234, succursale Centre, Montréal QC H2J 3V6') && str_contains($courriel, 'Ne plus recevoir ces rappels');
+        });
+    }
+
+    public function test_suppression_demandee_le_rappel_de_la_veille_part_encore_celui_de_vidange_non(): void
+    {
+        // Le rendez-vous a lieu avant la suppression : son rappel part (revue Pat, étape 6, D9). Le rappel de vidange,
+        // message commercial, ne part plus dès la demande.
+        app(Reglages::class)->enregistrer(['garage.adresse_postale' => 'C.P. 1234, Montréal QC H2J 3V6']);
+        $this->vehicule->forceFill(['oil_last_change_date' => '2026-05-20', 'oil_last_change_km' => 100000, 'mileage' => 104500, 'oil_interval_km' => 5000, 'oil_interval_months' => 6])->save();
+        $this->vehicule->update(['oil_reminders_enabled' => true]);
         $this->rdv('2026-11-17 10:00');
         $this->client->forceFill(['deletion_requested_at' => now()])->save();
         $this->travelTo(Carbon::parse('2026-11-16 18:00'));
 
-        $this->assertSame(0, Rappels::veille());
+        $this->assertSame(1, Rappels::veille());
+        $this->assertSame(0, Rappels::vidange());
     }
 
     public function test_la_cloche_du_garage_et_du_client(): void

@@ -167,6 +167,6 @@ class ActivationController extends Controller
 
     private function cleDeLimite(Request $request): string
     {
-        return 'activation|'.$request->ip();
+        return 'activation|'.hash_hmac('sha256', (string) $request->ip(), (string) config('app.key')); // revue Pat, étape 6, D17
     }
 }

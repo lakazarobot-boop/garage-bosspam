@@ -77,6 +77,7 @@ class ConnexionRequest extends FormRequest
 
     private function cleDeLimite(): string
     {
-        return 'garage-connexion|'.Str::transliterate(Str::lower($this->string('email')->value()).'|'.$this->ip());
+        // Clé HACHÉE (revue Pat, étape 6, D17) : le cache (en base en production) ne garde ni le courriel ni l'IP en clair.
+        return 'garage-connexion|'.hash_hmac('sha256', Str::transliterate(Str::lower($this->string('email')->value()).'|'.$this->ip()), (string) config('app.key'));
     }
 }

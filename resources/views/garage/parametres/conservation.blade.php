@@ -1,7 +1,7 @@
 @php
     use App\Support\Format;
     $categories = [
-        'avis' => 'avis envoyés (35 mois)', 'comptes_inactifs' => 'comptes inactifs', 'suppressions_demandees' => 'suppressions demandées',
+        'avis' => 'avis envoyés (35 mois)', 'avis_en_echec' => 'avis non partis (nouvel essai)', 'avis_politique' => 'clients avisés d\'un changement de politique', 'journaux_serveur' => 'fichiers de journal du serveur', 'comptes_inactifs' => 'comptes inactifs', 'suppressions_demandees' => 'suppressions demandées',
         'clients_corbeille' => 'fiches en corbeille', 'demandes' => 'demandes de visiteurs', 'photos_rendez_vous' => 'photos de rendez-vous',
         'vehicules_corbeille' => 'véhicules en corbeille', 'photos_corbeille' => 'photos en corbeille', 'employes_partis' => 'employés partis',
         'journal' => 'lignes du journal', 'avis_cloche' => 'avis de la cloche',
@@ -41,7 +41,14 @@
             <p><a href="{{ route('garage.clients.show', $c) }}" class="font-semibold text-marque underline underline-offset-4">{{ $c->nomComplet() }}</a> : suppression demandée le {{ Format::dateCourte($c->deletion_requested_at) }}, au plus tard le <strong>{{ Format::dateCourte($c->deletion_requested_at->copy()->addDays($duree['suppression_demandee_jours'])) }}</strong>.</p>
         @endforeach
         @foreach ($avises as $c)
-            <p><a href="{{ route('garage.clients.show', $c) }}" class="font-semibold text-marque underline underline-offset-4">{{ $c->nomComplet() }}</a> : avisé le {{ Format::dateCourte($c->retention_notice_sent_at) }} ; détruit vers le {{ Format::dateCourte($c->retention_notice_sent_at->copy()->addDays($duree['avis_jours_avant'])) }} sans connexion d'ici là.</p>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p><a href="{{ route('garage.clients.show', $c) }}" class="font-semibold text-marque underline underline-offset-4">{{ $c->nomComplet() }}</a> : avisé le {{ Format::dateCourte($c->retention_notice_sent_at) }} ; détruit vers le {{ Format::dateCourte($c->retention_notice_sent_at->copy()->addDays($duree['avis_jours_avant'])) }}
+                    {{ $c->status === \App\Enums\StatutClient::Actif ? 'sans connexion d\'ici là' : 'sauf si vous gardez son dossier (il ne peut pas se connecter)' }}.</p>
+                <form method="POST" action="{{ route('garage.conservation.garder', $c) }}" class="shrink-0">
+                    @csrf
+                    <x-bouton type="submit" variante="secondaire" class="px-4">Garder le dossier<span class="sr-only"> de {{ $c->nomComplet() }}</span></x-bouton>
+                </form>
+            </div>
         @endforeach
         @if ($bientot > 0)
             <p class="text-texte-2">{{ $bientot }} compte{{ $bientot > 1 ? 's' : '' }} recevr{{ $bientot > 1 ? 'ont' : 'a' }} l'avis des 35 mois dans les 30 prochains jours.</p>
@@ -52,7 +59,7 @@
         <h2 id="titre-passages" class="text-lg font-bold">Derniers passages</h2>
         @forelse ($passages as $p)
             <div class="space-y-1 border-b border-separateur pb-3 last:border-0">
-                <p class="font-semibold">{{ $p['tache'] === 'confidentialite:aviser' ? 'Avis' : 'Destructions' }} · {{ Format::dateHeure($p['le']) }}</p>
+                <p class="font-semibold">{{ match ($p['tache']) { 'confidentialite:aviser' => 'Avis', 'politique:annoncer-changement' => 'Changement de politique', default => 'Destructions' } }} · {{ Format::dateHeure($p['le']) }}</p>
                 @php($faits = array_filter($p['nombres']))
                 <p class="text-texte-2">{{ $faits === [] ? 'Rien à faire.' : collect($faits)->map(fn ($n, $cle) => $n.' '.($categories[$cle] ?? $cle))->implode(', ').'.' }}</p>
                 @foreach ($p['erreurs'] as $erreur)

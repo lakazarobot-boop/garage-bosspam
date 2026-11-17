@@ -33,6 +33,9 @@ class DemandeController extends Controller
 
     public const PHOTOS_MAX = 3;
 
+    /** Prénom ou nom : lettres (accents compris), espaces, traits d'union, apostrophes et points (« J.-P. O'Neil »). */
+    public const NOM = '/^[\pL\pM][\pL\pM \'’.\-]*$/u';
+
     public function create(): View
     {
         return view('public.demande', [
@@ -63,8 +66,9 @@ class DemandeController extends Controller
         ]);
 
         $v = $request->validate([
-            'first_name' => ['required', 'string', 'max:60'],
-            'last_name' => ['required', 'string', 'max:80'],
+            // Un nom, pas un message : lettres, espaces, traits d'union, apostrophes et points (revue Pat, étape 6, D14).
+            'first_name' => ['required', 'string', 'max:60', 'regex:'.self::NOM],
+            'last_name' => ['required', 'string', 'max:80', 'regex:'.self::NOM],
             'email' => ['required', 'string', 'email:rfc', 'max:190'],
             'phone' => ['required', 'string', 'regex:/^\d{3}-\d{3}-\d{4}$/'],
             'city' => ['required', 'string', 'max:80'],
@@ -79,6 +83,8 @@ class DemandeController extends Controller
             'photos.*' => PiecesJointes::regles(),
             'consentement' => ['accepted'],
         ], [
+            'first_name.regex' => 'Le prénom ne peut contenir que des lettres, des espaces, des traits d\'union et des apostrophes.',
+            'last_name.regex' => 'Le nom ne peut contenir que des lettres, des espaces, des traits d\'union et des apostrophes.',
             'phone.regex' => 'Le téléphone doit compter 10 chiffres, par exemple 514-555-0123.',
             'postal_code.regex' => 'Le code postal doit ressembler à H2X 1Y4.',
             'consentement.accepted' => 'Pour envoyer la demande, acceptez que le garage utilise ces renseignements pour vous répondre.',

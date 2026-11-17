@@ -5,6 +5,9 @@
         <p class="text-texte-2">Ce qui s'est passé pour les rendez-vous et les demandes que vos droits vous laissent voir. Les nouveaux sont marqués.</p>
     </div>
 
+    @if (! $personne->receives_emails)
+        <p class="flex items-start gap-2 rounded-2xl border border-separateur bg-carte p-4 text-texte-2 shadow-douce"><x-icone nom="info" class="mt-0.5 shrink-0 text-texte-3" /> Le propriétaire a choisi que vous receviez ces avis dans la cloche seulement, sans courriel.</p>
+    @else
     <form method="POST" action="{{ route('garage.avis.courriel') }}" class="flex flex-wrap items-center gap-3 rounded-2xl border border-separateur bg-carte p-4 shadow-douce">
         @csrf
         @method('PUT')
@@ -15,6 +18,7 @@
         </label>
         <x-bouton type="submit" variante="secondaire" class="px-4">Enregistrer</x-bouton>
     </form>
+    @endif
 
     @include('partials.liste-avis')
 </x-layouts.garage>

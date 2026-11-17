@@ -11,8 +11,10 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Notifications\Client\AvisConservation;
+use App\Notifications\Garage\RendezVousRetires;
 use Closure;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -22,19 +24,47 @@ use Throwable;
  */
 final class Conservation
 {
-    /** 35 mois sans activité : avis par courriel, une fois ; le client garde son compte en se connectant. */
+    /**
+     * 35 mois sans activité : avis par courriel, une fois ; le client garde son compte par une connexion (ou, s'il ne
+     * peut pas se connecter, en contactant le garage). L'envoi est SYNCHRONE et la marque n'est posée qu'APRÈS un
+     * envoi réussi : un courriel non parti est réessayé la nuit suivante, et la purge, qui exige 30 jours depuis la
+     * marque, ne détruit jamais un compte dont l'avis n'est pas parti (revue Pat, étape 6, D2).
+     */
     public static function aviser(): array
     {
-        return self::passage('confidentialite:aviser', function (array &$nombres) {
+        return self::passage('confidentialite:aviser', function (array &$nombres, array &$erreurs) {
             $seuil = now()->subMonths(self::duree('compte_inactif_mois'))->addDays(self::duree('avis_jours_avant'));
             $nombres['avis'] = 0;
+            $echecs = 0;
 
             foreach (self::inactifsDepuis($seuil)->whereNull('retention_notice_sent_at')->whereNull('deletion_requested_at')->get() as $client) {
+                try {
+                    $client->notify(new AvisConservation($client));
+                } catch (Throwable $erreur) {
+                    $echecs++;
+                    Log::error('Avis de conservation non parti', ['client' => $client->ref, 'erreur' => Porte::sansCourriel(mb_substr($erreur->getMessage(), 0, 300))]);
+
+                    continue;
+                }
+
                 $client->forceFill(['retention_notice_sent_at' => now()])->saveQuietly();
-                Avis::auClient($client, new AvisConservation($client));
                 $nombres['avis']++;
             }
+
+            if ($echecs > 0) {
+                $nombres['avis_en_echec'] = $echecs;
+                $erreurs[] = $echecs.' avis non parti'.($echecs > 1 ? 's' : '').' (courriel en échec) : nouvel essai la nuit prochaine ; aucun compte n\'est détruit sans avis parti.';
+            }
         });
+    }
+
+    /**
+     * Le garage garde un dossier avisé (le client a répondu au courriel ou appelé) : l'activité repart à zéro.
+     * Sert aux clients qui ne peuvent pas se connecter (invités, désactivés) — revue Pat, étape 6, D8.
+     */
+    public static function garder(Client $client): void
+    {
+        $client->noterActivite();
     }
 
     public static function purger(): array
@@ -54,9 +84,27 @@ final class Conservation
                 self::inactifsDepuis(now()->subMonths(self::duree('compte_inactif_mois')))
                     ->where('retention_notice_sent_at', '<=', now()->subDays(self::duree('avis_jours_avant')))->get()));
 
-            // Suppression demandée (Loi 25) : au plus 30 jours.
-            $etape('suppressions_demandees', fn () => self::detruireClients(
-                Client::withTrashed()->where('deletion_requested_at', '<=', now()->subDays(self::duree('suppression_demandee_jours')))->get()));
+            // Suppression demandée (Loi 25) : au plus 30 jours. Le client et le garage lisent « au plus tard le J+30 » :
+            // une demande faite à 9 h est détruite au passage de 4 h du J+30, pas le lendemain (revue Pat, étape 6, D6).
+            // Un rendez-vous encore à venir part avec le compte : le garage en est avisé, sans nom (revue Pat, D9).
+            $etape('suppressions_demandees', function () {
+                $clients = Client::withTrashed()->where('deletion_requested_at', '<=', now()->subDays(self::duree('suppression_demandee_jours'))->endOfDay())->get();
+
+                foreach ($clients as $client) {
+                    $aVenir = Appointment::query()->where('client_id', $client->id)->where('starts_at', '>=', now())->with('service:id,name')->orderBy('starts_at')->get()
+                        ->filter(fn (Appointment $r) => $r->status->retientUnCreneau())
+                        ->map(fn (Appointment $r) => Format::date($r->starts_at).', '.Format::heureRonde($r->starts_at).' ('.($r->service?->name ?? 'service supprimé').')')
+                        ->values()->all();
+
+                    Destruction::client($client);
+
+                    if ($aVenir !== []) {
+                        Avis::auGarage('rendez_vous', new RendezVousRetires($client->ref, $aVenir));
+                    }
+                }
+
+                return $clients->count();
+            });
 
             // Fiche client mise à la corbeille : 30 jours.
             $etape('clients_corbeille', fn () => self::detruireClients(
@@ -92,6 +140,17 @@ final class Conservation
             // Journal d'activité et avis de la cloche : 12 mois.
             $etape('journal', fn () => ActivityLog::query()->where('created_at', '<=', now()->subMonths(self::duree('journal_mois')))->delete());
             $etape('avis_cloche', fn () => DB::table('notifications')->where('created_at', '<=', now()->subMonths(self::duree('journal_mois')))->delete());
+
+            // Journaux du serveur (storage/logs) : 12 mois, comme le dit la politique (revue Pat, étape 6, D16). Le canal
+            // quotidien en garde 365 fichiers ; ceci efface en plus tout fichier plus vieux (journal peu écrit, ancien
+            // fichier unique).
+            $etape('journaux_serveur', function () {
+                $limite = now()->subMonths(self::duree('journal_mois'))->getTimestamp();
+                $vieux = array_filter(glob(rtrim((string) config('conservation.dossier_journaux'), '/').'/*.log') ?: [], fn (string $f) => @filemtime($f) !== false && filemtime($f) < $limite);
+                array_map('unlink', $vieux);
+
+                return count($vieux);
+            });
         });
     }
 

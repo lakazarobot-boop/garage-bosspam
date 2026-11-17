@@ -19,6 +19,8 @@
                 <x-champ nom="courriel" libelle="Courriel" type="email" :valeur="$r['garage.courriel']" autocomplete="off" required />
             </div>
             <x-champ nom="zone" libelle="Zone desservie" :valeur="$r['garage.zone']" maxlength="60" required aide="Par exemple : Grand Montréal." />
+            <x-champ nom="adresse_postale" libelle="Adresse postale" :valeur="$r['garage.adresse_postale']" maxlength="160" facultatif autocomplete="off"
+                     aide="Exigée par la loi (LCAP) au bas des rappels de vidange. Une case postale suffit. Laissée vide : aucun rappel de vidange ne part." />
         </fieldset>
 
         <fieldset class="space-y-5 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-describedby="aide-responsable">

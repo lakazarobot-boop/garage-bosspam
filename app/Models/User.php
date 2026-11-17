@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 
 /**
@@ -53,6 +55,35 @@ class User extends Authenticatable
     public function estProprietaire(): bool
     {
         return $this->role === Role::Proprietaire;
+    }
+
+    /** Droit noté sur un avis réservé au propriétaire (suppression demandée…), voir AvisBase::$droit. */
+    public const AVIS_DU_PROPRIETAIRE = 'proprietaire';
+
+    /**
+     * Courriel des avis : il faut que le propriétaire ne l'ait pas coupé (fiche de l'employé, `receives_emails`) ET
+     * que la personne ne l'ait pas coupé elle-même (page « Avis », `notify_by_email`). Revue Pat, étape 6, D3.
+     */
+    public function recoitLesAvisParCourriel(): bool
+    {
+        return (bool) $this->receives_emails && (bool) $this->notify_by_email;
+    }
+
+    /**
+     * La cloche : seulement les avis que les droits ACTUELS laissent voir. Un employé à qui le propriétaire retire
+     * un droit ne garde pas les noms et rendez-vous reçus avant (revue Pat, étape 6, D10).
+     *
+     * @return MorphMany<DatabaseNotification, $this>
+     */
+    public function avisVisibles(): MorphMany
+    {
+        $avis = $this->notifications();
+
+        if ($this->estProprietaire() && $this->is_active) {
+            return $avis;
+        }
+
+        return $avis->whereIn('data->droit', array_map(fn (Permission $p) => $p->value, $this->droitsAccordes()));
     }
 
     /**

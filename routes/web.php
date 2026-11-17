@@ -55,15 +55,20 @@ Route::view('/confidentialite', 'public.confidentialite')->name('confidentialite
 |--------------------------------------------------------------------------
 */
 
+// LCAP : arrêter les rappels de vidange depuis le lien signé d'un courriel, SANS connexion, que le client soit connecté
+// ou non (revue Pat, étape 6, D1 : la route était dans « guest:client », un client connecté était renvoyé à son espace).
+// Le lien ouvre une page de confirmation ; l'arrêt se fait par un bouton (POST) : un antivirus de messagerie qui
+// pré-ouvre les liens ne coupe rien à l'insu du client.
+Route::get('/rappels-vidange/{vehicule}/arreter', [AvisController::class, 'confirmerArretRappelsVidange'])
+    ->middleware(['signed', 'throttle:20,1'])->name('rappels-vidange.arreter');
+Route::post('/rappels-vidange/{vehicule}/arreter', [AvisController::class, 'arreterRappelsVidange'])
+    ->middleware(['signed', 'throttle:20,1'])->name('rappels-vidange.arreter.confirmer');
+
 Route::middleware('guest:client')->group(function () {
     Route::get('/activer', [ActivationController::class, 'code'])->name('client.activer');
     Route::post('/activer', [ActivationController::class, 'verifierCode'])->name('client.activer.code');
     Route::get('/activer/compte', [ActivationController::class, 'compte'])->name('client.activer.compte');
     Route::post('/activer/compte', [ActivationController::class, 'activer'])->name('client.activer.enregistrer');
-
-    // LCAP : arrêter d'un clic les rappels de vidange (lien signé d'un courriel, sans connexion)
-    Route::get('/rappels-vidange/{vehicule}/arreter', [AvisController::class, 'arreterRappelsVidange'])
-        ->middleware(['signed', 'throttle:20,1'])->name('rappels-vidange.arreter');
 
     Route::get('/connexion', [ConnexionClient::class, 'create'])->name('client.connexion');
     Route::post('/connexion', [ConnexionClient::class, 'store'])->name('client.connexion.store');
@@ -171,6 +176,7 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::get('/clients/{client}/donnees.json', [DonneesClientGarage::class, 'exporter'])->name('clients.donnees');
             Route::delete('/clients/{client}', [DonneesClientGarage::class, 'detruire'])->name('clients.detruire');
             Route::get('/conservation', [ConservationController::class, 'index'])->name('conservation');
+            Route::post('/conservation/{client}/garder', [ConservationController::class, 'garder'])->name('conservation.garder');
         });
 
         // Employés et droits (cahier M11) — propriétaire seulement

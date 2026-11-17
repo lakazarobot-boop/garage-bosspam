@@ -32,14 +32,21 @@ class Vehicle extends Model
     public const INTERVALLES_KM = [5000, 8000, 10000, 12000];
 
     /**
-     * LCAP : le consentement aux rappels de vidange est DATÉ (preuve), et retiré avec la case (revue Pat, étape 3,
-     * point 6). Une nouvelle vidange enregistrée remet le rappel à zéro : le prochain cycle aura le sien.
+     * LCAP : le consentement aux rappels de vidange est DATÉ (preuve). Le retirer GARDE la date du consentement (c'est
+     * à l'expéditeur de prouver qu'un rappel déjà parti était consenti) et date le retrait ; le redonner repart d'une
+     * nouvelle date (revue Pat, étape 3, point 6 ; étape 6, D12). Une nouvelle vidange enregistrée remet le rappel à
+     * zéro : le prochain cycle aura le sien.
      */
     protected static function booted(): void
     {
         static::saving(function (Vehicle $vehicule) {
             if ($vehicule->isDirty('oil_reminders_enabled')) {
-                $vehicule->oil_reminders_consented_at = $vehicule->oil_reminders_enabled ? now() : null;
+                if ($vehicule->oil_reminders_enabled) {
+                    $vehicule->oil_reminders_consented_at = now();
+                    $vehicule->oil_reminders_withdrawn_at = null;
+                } elseif ($vehicule->oil_reminders_consented_at) {
+                    $vehicule->oil_reminders_withdrawn_at = now();
+                }
             }
 
             if ($vehicule->isDirty(['oil_last_change_date', 'oil_last_change_km', 'oil_interval_km', 'oil_interval_months'])) {
@@ -59,6 +66,7 @@ class Vehicle extends Model
             'oil_interval_months' => 'integer',
             'oil_reminders_enabled' => 'boolean',
             'oil_reminders_consented_at' => 'datetime',
+            'oil_reminders_withdrawn_at' => 'datetime',
             'oil_reminder_sent_at' => 'datetime',
             'tire_season' => SaisonPneus::class,
             'tires_on_rims' => 'boolean',

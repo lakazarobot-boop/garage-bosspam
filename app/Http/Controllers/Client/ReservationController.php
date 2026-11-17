@@ -7,6 +7,7 @@ use App\Exceptions\AucunChangement;
 use App\Exceptions\CreneauPris;
 use App\Exceptions\PlafondAtteint;
 use App\Exceptions\RendezVousNonModifiable;
+use App\Exceptions\SuppressionEnCours;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\ClientRequest;
 use App\Models\Appointment;
@@ -41,7 +42,14 @@ class ReservationController extends Controller
 
     public function nouvelle(Request $request): RedirectResponse
     {
-        // Plafond atteint : on le dit AVANT les cinq étapes. La porte le revérifie sous verrou à « Confirmer ».
+        // Suppression du compte demandée (revue Pat, étape 6, D9), puis plafond atteint : on le dit AVANT les cinq
+        // étapes. La porte les revérifie sous verrou à « Confirmer ».
+        if ($request->user('client')->deletion_requested_at !== null) {
+            $request->session()->forget(self::CLE);
+
+            return redirect()->route('client.rendez-vous')->with('erreur', SuppressionEnCours::pourLeClient()->getMessage());
+        }
+
         if ($request->user('client')->plafondAtteint()) {
             $request->session()->forget(self::CLE);
 
@@ -168,7 +176,7 @@ class ReservationController extends Controller
             $request->session()->put(self::CLE, $brouillon);
 
             return redirect()->route('client.reservation.etape', ['date', 'jour' => $debut->toDateString()])->with('erreur', $erreur->getMessage());
-        } catch (PlafondAtteint $erreur) {
+        } catch (PlafondAtteint|SuppressionEnCours $erreur) {
             $request->session()->forget(self::CLE);
 
             return redirect()->route('client.rendez-vous')->with('erreur', $erreur->getMessage());

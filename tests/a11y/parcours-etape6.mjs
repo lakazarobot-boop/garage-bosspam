@@ -1,10 +1,12 @@
 // Parcours de bout en bout de l'étape 6 (cahier M12, Loi 25), avec captures et contrôle axe-core : les courriels
 // partent VRAIMENT (vérifiés dans Mailpit : destinataire, sujet, lien, adresse de réponse), la cloche les montre,
 // le client télécharge ses données et demande la suppression de son compte (puis l'annule), la page
-// « Conservation » et la politique de confidentialité s'affichent.
+// « Conservation » et la politique de confidentialité s'affichent ; le lien d'arrêt des rappels de vidange marche pour
+// un client connecté (revue Pat, étape 6, D1).
 // ⚠️ Le script MODIFIE la base locale (une demande, un rendez-vous) et VIDE la boîte Mailpit : sauvegarder la base
 // avant, la restaurer après (voir la fiche de l'étape 6). Prérequis : prévisualisations « garage-bosspam » (8020) et
 // « mailpit » (8025). Usage : node tests/a11y/parcours-etape6.mjs <dossier-des-captures>
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -136,5 +138,22 @@ await visiteur.goto(base + '/confidentialite');
 ok((await texte(visiteur)).includes('mois sans aucune activité') && (await texte(visiteur)).includes('Commission d\'accès à l\'information'), 'politique de confidentialité : durées et recours');
 await auditer(visiteur, 'politique de confidentialité');
 await capture(visiteur, 'politique');
+
+// 7. Revue Pat (D1) : le lien signé d'un rappel de vidange, ouvert par le client CONNECTÉ (le cas qui échouait) :
+// une confirmation, un bouton, et les rappels s'arrêtent. Le lien est signé par l'application elle-même (tinker).
+await client.goto(base + '/mon-espace/vehicules');
+const vehicule = (await client.getAttribute('main a[href*="/mon-espace/vehicules/VH-"]', 'href')).split('/').pop();
+await client.goto(base + `/mon-espace/vehicules/${vehicule}/modifier`);
+await client.check('input[type=checkbox][name=oil_reminders_enabled]');
+await soumettre(client, 'form:has(input[name=oil_reminders_enabled])');
+const lienArret = execFileSync('php', ['artisan', 'tinker', '--execute', `echo URL::signedRoute('rappels-vidange.arreter', ['vehicule' => '${vehicule}']);`], { cwd: racine, encoding: 'utf8' }).trim();
+await client.goto(lienArret);
+ok((await texte(client)).includes('Arrêter les rappels de vidange ?'), 'arrêt des rappels (D1) : connecté, le lien ouvre une confirmation, sans rien couper');
+await auditer(client, 'arrêt des rappels de vidange');
+await capture(client, 'arret-rappels-confirmation');
+await soumettre(client);
+ok((await texte(client)).includes('plus de rappel de vidange'), 'arrêt des rappels (D1) : le bouton les arrête');
+await client.goto(base + `/mon-espace/vehicules/${vehicule}`);
+ok((await texte(client)).includes('Rappel par courriel : non'), 'arrêt des rappels (D1) : la fiche du véhicule le confirme');
 
 await navigateur.close();

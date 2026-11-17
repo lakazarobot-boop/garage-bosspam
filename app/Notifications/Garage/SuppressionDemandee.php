@@ -15,7 +15,9 @@ class SuppressionDemandee extends AvisBase
     protected function contenu(object $notifiable): array
     {
         $limite = Format::date($this->client->deletion_requested_at?->copy()->addDays(30));
-        $texte = G::texte($this->client->nomComplet()).' demande la suppression de son compte. À faire au plus tard le '.$limite.' (Loi 25 : 30 jours) ; sinon, la suppression se fera d\'elle-même ce jour-là.';
+        $aVenir = $this->client->appointments()->aVenir()->count();
+        $texte = G::texte($this->client->nomComplet()).' demande la suppression de son compte. À faire au plus tard le '.$limite.' (Loi 25 : 30 jours) ; sinon, la suppression se fera d\'elle-même ce jour-là.'
+            .($aVenir > 0 ? ' '.($aVenir > 1 ? "Ses {$aVenir} rendez-vous à venir quitteront" : 'Son rendez-vous à venir quittera').' le calendrier avec le compte s\'ils ont lieu après.' : '');
         $lien = route('garage.clients.show', $this->client);
 
         return ['sujet' => 'Demande de suppression de compte', 'salutation' => 'Bonjour,', 'lignes' => [$texte],

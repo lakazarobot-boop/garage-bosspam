@@ -79,7 +79,8 @@
                     <x-bouton type="submit" variante="secondaire" class="px-4"><x-icone nom="x" /> Annuler ma demande</x-bouton>
                 </form>
             @else
-                <p class="text-texte-2">Votre compte, vos véhicules, vos rendez-vous et vos photos seront supprimés, au plus tard 30 jours après votre demande. Cela ne se défait pas.</p>
+                <p class="text-texte-2">Votre compte, vos véhicules, vos rendez-vous et vos photos seront supprimés, au plus tard 30 jours après votre demande. Cela ne se défait pas.
+                    Un rendez-vous prévu après cette date sera annulé avec le compte, et vous ne pourrez plus en prendre en ligne d'ici là.</p>
                 <form method="POST" action="{{ route('client.suppression') }}" class="space-y-3" novalidate>
                     @csrf
                     @include('client._erreurs', ['sac' => $errors->suppression])

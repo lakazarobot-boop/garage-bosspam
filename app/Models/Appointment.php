@@ -30,6 +30,19 @@ class Appointment extends Model
 
     protected const PREFIXE_REFERENCE = 'RDV';
 
+    /**
+     * Le rappel de la veille suit la date : un rendez-vous déplacé (par le garage, le client, une proposition
+     * acceptée, le calendrier) aura le sien la veille de sa nouvelle date (revue Pat, étape 6, D5).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Appointment $rdv) {
+            if ($rdv->exists && $rdv->isDirty('starts_at') && ! $rdv->isDirty('reminder_sent_at')) {
+                $rdv->reminder_sent_at = null;
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
