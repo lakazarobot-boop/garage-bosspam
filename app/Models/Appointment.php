@@ -88,10 +88,18 @@ class Appointment extends Model
         $requete->whereIn('status', array_map(fn ($s) => $s->value, StatutRendezVous::quiRetiennent()));
     }
 
-    /** @param  Builder<Appointment>  $requete */
+    /**
+     * À venir : pas encore commencé, OU une autre date proposée encore à venir (sa date d'origine a pu passer : le
+     * client doit quand même voir la proposition, et elle compte dans son plafond — revue Pat, étape 4, P7).
+     *
+     * @param  Builder<Appointment>  $requete
+     */
     public function scopeAVenir(Builder $requete): void
     {
-        $requete->where('starts_at', '>=', now())->quiRetiennent()->orderBy('starts_at');
+        $requete->quiRetiennent()
+            ->where(fn (Builder $q) => $q->where('starts_at', '>=', now())
+                ->orWhereHas('propositions', fn (Builder $p) => $p->where('status', 'en_attente')->where('starts_at', '>=', now())))
+            ->orderBy('starts_at');
     }
 
     /** L'autre date proposée par le garage qui attend la réponse du client (D14). */
@@ -100,10 +108,40 @@ class Appointment extends Model
         return $this->hasOne(AppointmentProposal::class)->ofMany(['id' => 'max'], fn ($q) => $q->where('status', 'en_attente'));
     }
 
-    /** @return HasOne<AppointmentEvent, $this> */
+    /**
+     * Ce qui l'a mis (ou remis) EN ATTENTE : une retouche du garage qui laisse le statut tel quel ne compte pas
+     * (revue Pat, étape 4, P14).
+     *
+     * @return HasOne<AppointmentEvent, $this>
+     */
     public function dernierEvenement(): HasOne
     {
-        return $this->hasOne(AppointmentEvent::class)->latestOfMany();
+        return $this->hasOne(AppointmentEvent::class)->ofMany(['id' => 'max'], fn ($q) => $q
+            ->whereIn('action', ['cree', 'modifie_par_client', 'proposition_refusee', 'proposition_expiree', 'proposition_retiree']));
+    }
+
+    /**
+     * Version de ce que le garage a sous les yeux (revue Pat, étape 4, P2 et P3) : revérifiée sous verrou avant
+     * d'accepter ou d'enregistrer une modification. Charger `propositionEnAttente` avant, pour une liste.
+     */
+    public function empreinte(): string
+    {
+        $proposition = $this->relationLoaded('propositionEnAttente')
+            ? $this->propositionEnAttente?->id
+            : AppointmentProposal::query()->where('appointment_id', $this->id)->where('status', 'en_attente')->max('id');
+
+        return sha1(json_encode([
+            $this->status->value, $this->starts_at?->format('Y-m-d H:i'), $this->ends_at?->format('Y-m-d H:i'), $this->buffer_minutes,
+            $this->service_id, $this->vehicle_id, $this->address_line, $this->city, $this->postal_code, $this->travel_fee_cents,
+            $this->price_cents, $this->client_notes, $this->internal_notes, $this->updated_at?->format('Y-m-d H:i:s'), $proposition,
+        ]));
+    }
+
+    /** Aucun rendez-vous plus récent de ce véhicule n'est déjà terminé : son relevé peut mettre le véhicule à jour. */
+    public function estLeDernierRelevePossible(): bool
+    {
+        return $this->vehicle_id === null || ! self::query()->where('vehicle_id', $this->vehicle_id)->whereKeyNot($this->id)
+            ->where('status', StatutRendezVous::Termine->value)->where('starts_at', '>', $this->starts_at)->exists();
     }
 
     /**
@@ -130,6 +168,7 @@ class Appointment extends Model
             'modifie_par_client' => 'Modifié par le client',
             'proposition_refusee' => 'Autre date refusée',
             'proposition_expiree' => 'Autre date restée sans réponse',
+            'proposition_retiree' => 'Autre date retirée par le garage',
             default => 'Nouvelle réservation',
         };
     }

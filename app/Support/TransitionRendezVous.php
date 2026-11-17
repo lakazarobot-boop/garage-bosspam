@@ -10,11 +10,13 @@ use App\Exceptions\Chevauchement;
 use App\Exceptions\CreneauPris;
 use App\Exceptions\HorsRegles;
 use App\Exceptions\PlafondAtteint;
+use App\Exceptions\RendezVousChange;
 use App\Exceptions\RendezVousNonModifiable;
 use App\Exceptions\TransitionInterdite;
 use App\Models\Appointment;
 use App\Models\AppointmentEvent;
 use App\Models\AppointmentProposal;
+use App\Models\BlockedPeriod;
 use App\Models\Client;
 use App\Models\Service;
 use App\Models\User;
@@ -36,8 +38,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class TransitionRendezVous
 {
-    private const VERROU = 'garage-bosspam:creneaux';
-
     /** Statut de départ → statuts d'arrivée permis (diagramme de la modélisation § 3). */
     private const TRANSITIONS = [
         'en_attente' => ['en_attente', 'confirme', 'refuse', 'proposition', 'annule'],
@@ -110,27 +110,31 @@ final class TransitionRendezVous
                 throw new RendezVousNonModifiable;
             }
 
-            if (! $service->is_active || ! CalculCreneaux::estLibre($service, $debut, $rdv)) {
+            // Les montants restent FIGÉS (§ 2.3), corrections du garage comprises : on ne reprend le tarif du jour
+            // que si le client change de service, et les frais que si la zone change (revue Pat, D3). Même service :
+            // la durée et le temps de route du rendez-vous (peut-être fixés par le garage) servent au contrôle
+            // (revue Pat, étape 4, P1).
+            $memeService = (int) $rdv->service_id === (int) $service->id;
+            $duree = $memeService ? $rdv->dureeMinutes() : $service->duration_minutes;
+            $battement = $memeService ? $rdv->buffer_minutes : $service->buffer_minutes;
+
+            if (! $service->is_active || ! CalculCreneaux::estLibre($service, $debut, $rdv, $duree, $battement)) {
                 throw new CreneauPris;
             }
 
-            // Les montants restent FIGÉS (§ 2.3), corrections du garage comprises : on ne reprend le tarif du jour
-            // que si le client change de service, et les frais que si la zone change (revue Pat, D3).
-            $memeService = (int) $rdv->service_id === (int) $service->id;
-            $duree = $memeService ? $rdv->dureeMinutes() : $service->duration_minutes;
             $adresseCopiee = self::copiesDeLAdresse($adresse);
             if ($adresseCopiee['travel_zone'] === $rdv->travel_zone) {
                 unset($adresseCopiee['travel_zone'], $adresseCopiee['travel_fee_cents']);
             }
 
             $avant = $rdv->status;
-            $rdv->forceFill(($memeService ? [] : self::copiesDuService($service, $debut)) + $adresseCopiee + [
+            $rdv->forceFill(array_merge($memeService ? [] : self::copiesDuService($service, $debut), $adresseCopiee, [
                 'service_id' => $service->id,
                 'vehicle_id' => $vehicule?->id,
                 'starts_at' => $debut->copy(),
                 'ends_at' => $debut->copy()->addMinutes($duree),
                 'client_notes' => $notes,
-            ]);
+            ]));
             $champs = self::champsChanges($rdv);
 
             if ($champs === []) {
@@ -167,14 +171,19 @@ final class TransitionRendezVous
     }
 
     /** Le client accepte l'autre date proposée par le garage (D14) : le rendez-vous y passe, confirmé. */
-    public static function accepterProposition(Appointment $rdv): Appointment
+    public static function accepterProposition(Appointment $rdv, ?int $attendue = null): Appointment
     {
-        return self::sousVerrou(function () use ($rdv) {
+        return self::sousVerrou(function () use ($rdv, $attendue) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
-            $proposition = self::propositionOuverte($rdv);
+            $proposition = self::propositionOuverte($rdv, $attendue);
 
             if ($proposition->starts_at->lte(now())) {
                 throw new TransitionInterdite('Cette date proposée est passée : le garage va vous recontacter.');
+            }
+
+            // Bloquée par le garage depuis la proposition (revue Pat, étape 4, P5).
+            if (BlockedPeriod::query()->where('starts_at', '<', $proposition->ends_at)->where('ends_at', '>', $proposition->starts_at)->exists()) {
+                throw new TransitionInterdite('Cette date n\'est plus disponible : le garage va vous recontacter.');
             }
 
             $avant = $rdv->status;
@@ -191,11 +200,11 @@ final class TransitionRendezVous
     }
 
     /** Le client refuse l'autre date : il garde sa date d'origine, EN ATTENTE, et le garage le recontacte. */
-    public static function refuserProposition(Appointment $rdv): Appointment
+    public static function refuserProposition(Appointment $rdv, ?int $attendue = null): Appointment
     {
-        return self::sousVerrou(function () use ($rdv) {
+        return self::sousVerrou(function () use ($rdv, $attendue) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
-            $proposition = self::propositionOuverte($rdv);
+            $proposition = self::propositionOuverte($rdv, $attendue);
 
             $avant = $rdv->status;
             self::autoriser($avant, StatutRendezVous::EnAttente);
@@ -227,7 +236,8 @@ final class TransitionRendezVous
             $service = Service::query()->findOrFail($service->getKey());
             self::verifierHoraireGarage($service, $debut, $duree, $service->buffer_minutes, null, $forcer);
 
-            if ($vehicule && ! $vehicule->exists) {
+            $vehiculeAjoute = $vehicule && ! $vehicule->exists;
+            if ($vehiculeAjoute) {
                 $vehicule->save(); // ajouté par le garage avec le rendez-vous, dans la même transaction
             }
 
@@ -237,7 +247,8 @@ final class TransitionRendezVous
             }
 
             $rdv = new Appointment;
-            $rdv->forceFill(self::copiesDuService($service, $debut) + $adresseCopiee + [
+            // array_merge : la durée SAISIE l'emporte sur celle du service (revue Pat, étape 4, C1).
+            $rdv->forceFill(array_merge(self::copiesDuService($service, $debut), $adresseCopiee, [
                 'ends_at' => $debut->copy()->addMinutes($duree),
                 'vehicle_id' => $vehicule?->id,
                 'client_id' => $client->id,
@@ -245,18 +256,21 @@ final class TransitionRendezVous
                 'client_notes' => $notesClient,
                 'internal_notes' => $notesInternes,
                 'source' => 'garage',
-            ])->save();
+            ]))->save();
 
-            self::consigner($rdv, $auteur, 'cree', null, StatutRendezVous::Confirme);
+            self::consigner($rdv, $auteur, 'cree', null, StatutRendezVous::Confirme, $vehiculeAjoute ? ['vehicule' => ['ajoute']] : null);
             $client->noterActivite();
 
             return $rdv;
         });
     }
 
-    public static function accepter(Appointment $rdv, User $auteur): Appointment
+    /** @param  ?string  $empreinte  la version que le garage a vue (Appointment::empreinte) */
+    public static function accepter(Appointment $rdv, User $auteur, ?string $empreinte = null): Appointment
     {
-        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur) {
+        return self::surLeRendezVous($rdv, function (Appointment $rdv) use ($auteur, $empreinte) {
+            self::verifierVersion($rdv, $empreinte);
+
             if ($rdv->status !== StatutRendezVous::EnAttente) {
                 throw new TransitionInterdite;
             }
@@ -308,18 +322,21 @@ final class TransitionRendezVous
             $champs = [];
             $vehicule = $rdv->vehicle;
 
-            if ($vehicule && $kilometrage !== null) {
+            // Un rendez-vous plus ancien qu'un autre déjà terminé ne fait pas reculer le véhicule (revue Pat, P11) :
+            // son relevé reste sur le rendez-vous seulement.
+            if ($vehicule && $kilometrage !== null && $rdv->estLeDernierRelevePossible()) {
                 $vehicule->forceFill(['mileage' => $kilometrage]);
                 $champs[] = 'kilometrage';
             }
 
-            if ($vehicule && $vidangeFaite) {
+            if ($vehicule && $vidangeFaite && ($vehicule->oil_last_change_date === null || $vehicule->oil_last_change_date->lte($rdv->starts_at->copy()->startOfDay()))) {
                 $vehicule->forceFill(['oil_last_change_date' => $rdv->starts_at->toDateString(), 'oil_last_change_km' => $kilometrage ?? $vehicule->mileage]);
                 $champs[] = 'vidange';
             }
 
             $vehicule?->save();
             self::changerStatut($rdv, $auteur, 'termine', StatutRendezVous::Termine, ['mileage_at_service' => $kilometrage], $champs === [] ? null : ['vehicule' => $champs]);
+            $rdv->client?->noterActivite(); // terminé = activité du client (modélisation § 2.5)
         });
     }
 
@@ -348,13 +365,14 @@ final class TransitionRendezVous
      *
      * @param  array{service: Service, vehicule: ?Vehicle, adresse: array{address_line: string, city: string, postal_code: string}, debut: Carbon, duree: int, frais: ?int, notes_internes: ?string, message: ?string}  $v
      */
-    public static function modifierParGarage(Appointment $rdv, User $auteur, array $v, string $mode, bool $forcer): Appointment
+    public static function modifierParGarage(Appointment $rdv, User $auteur, array $v, string $mode, bool $forcer, ?string $empreinte = null): Appointment
     {
         self::verifierVehicule($v['vehicule'], $rdv->client);
 
-        return self::sousVerrou(function () use ($rdv, $auteur, $v, $mode, $forcer) {
+        return self::sousVerrou(function () use ($rdv, $auteur, $v, $mode, $forcer, $empreinte) {
             $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
             $service = Service::query()->findOrFail($v['service']->getKey());
+            self::verifierVersion($rdv, $empreinte);
 
             if (! $rdv->status->retientUnCreneau()) {
                 throw new TransitionInterdite;
@@ -370,6 +388,11 @@ final class TransitionRendezVous
                 throw new TransitionInterdite('Choisissez une heure à venir.');
             }
 
+            // Proposer à quelqu'un qui ne peut pas répondre en ligne retiendrait deux créneaux pour rien (revue Pat, P6).
+            if ($proposer && ! $rdv->client?->peutRepondreEnLigne()) {
+                throw new TransitionInterdite('Ce client n\'a pas de compte actif : il ne peut pas répondre en ligne. Appliquez le changement et prévenez-le par téléphone.');
+            }
+
             // Une autre date attend la réponse du client : sa durée est celle du moment de la proposition.
             if (! $heureChangee && $rdv->status === StatutRendezVous::Proposition && ($v['duree'] !== $rdv->dureeMinutes() || $battement !== $rdv->buffer_minutes)) {
                 throw new TransitionInterdite('Une autre date attend la réponse du client : changez la durée ou le service en même temps qu\'une nouvelle heure, ou attendez sa réponse.');
@@ -383,7 +406,8 @@ final class TransitionRendezVous
                 self::verifierHoraireGarage($service, $debut, $v['duree'], $battement, $rdv, $forcer || ! $heureChangee);
             }
 
-            if ($v['vehicule'] && ! $v['vehicule']->exists) {
+            $vehiculeAjoute = $v['vehicule'] && ! $v['vehicule']->exists;
+            if ($vehiculeAjoute) {
                 $v['vehicule']->save();
             }
 
@@ -392,13 +416,13 @@ final class TransitionRendezVous
 
             $avant = $rdv->status;
             $debutApplique = $proposer ? $rdv->starts_at->copy() : $debut;
-            $rdv->forceFill(($memeService ? [] : self::copiesDuService($service, $debutApplique)) + $adresseCopiee + [
+            $rdv->forceFill(array_merge($memeService ? [] : self::copiesDuService($service, $debutApplique), $adresseCopiee, [
                 'service_id' => $service->id,
                 'vehicle_id' => $v['vehicule']?->id,
                 'starts_at' => $debutApplique->copy(),
                 'ends_at' => $debutApplique->copy()->addMinutes($v['duree']),
                 'internal_notes' => $v['notes_internes'],
-            ]);
+            ]));
             $champs = self::champsChanges($rdv);
 
             if ($champs === [] && ! $proposer) {
@@ -417,7 +441,7 @@ final class TransitionRendezVous
             }
 
             $rdv->forceFill(['status' => $vers])->save();
-            $details = ['champs' => $champs];
+            $details = ['champs' => $champs] + ($vehiculeAjoute ? ['vehicule' => ['ajoute']] : []);
 
             if ($proposer) {
                 AppointmentProposal::query()->create([
@@ -433,6 +457,23 @@ final class TransitionRendezVous
 
             self::consigner($rdv, $auteur, $proposer ? 'propose' : 'modifie_par_garage', $avant, $vers, $details);
             $rdv->client->noterActivite();
+
+            return $rdv;
+        });
+    }
+
+    /** Le garage retire sa proposition : le rendez-vous garde sa date d'origine et son statut d'avant (revue Pat, L5). */
+    public static function retirerProposition(Appointment $rdv, User $auteur): Appointment
+    {
+        return self::sousVerrou(function () use ($rdv, $auteur) {
+            $rdv = Appointment::query()->lockForUpdate()->findOrFail($rdv->getKey());
+            self::propositionOuverte($rdv);
+
+            $avant = AppointmentEvent::query()->where('appointment_id', $rdv->id)->where('action', 'propose')->latest('id')->value('from_status');
+            $vers = $avant === StatutRendezVous::EnAttente->value ? StatutRendezVous::EnAttente : StatutRendezVous::Confirme;
+
+            self::retirerPropositions($rdv);
+            self::changerStatut($rdv, $auteur, 'proposition_retiree', $vers);
 
             return $rdv;
         });
@@ -476,6 +517,13 @@ final class TransitionRendezVous
 
     // ------------------------------------------------------------------------------------------------ outils
 
+    private static function verifierVersion(Appointment $rdv, ?string $empreinte): void
+    {
+        if ($empreinte !== null && ! hash_equals($rdv->empreinte(), $empreinte)) {
+            throw new RendezVousChange;
+        }
+    }
+
     /** Contrôle d'horaire du garage : conflit → refus ; alertes → refus sauf $forcer. */
     private static function verifierHoraireGarage(Service $service, Carbon $debut, int $duree, int $battement, ?Appointment $exclu, bool $forcer): void
     {
@@ -511,7 +559,8 @@ final class TransitionRendezVous
         self::autoriser($avant, $vers);
         $rdv->forceFill(['status' => $vers] + $autres)->save();
         self::consigner($rdv, $auteur, $action, $avant, $vers, $details);
-        $rdv->client?->noterActivite();
+        // Pas d'activité du client ici : accepter, refuser, annuler ou noter absent est un geste du garage (modélisation
+        // § 2.5 : « créé, modifié ou terminé » ; revue Pat, L3).
     }
 
     private static function autoriser(StatutRendezVous $de, StatutRendezVous $vers): void
@@ -521,7 +570,8 @@ final class TransitionRendezVous
         }
     }
 
-    private static function propositionOuverte(Appointment $rdv): AppointmentProposal
+    /** @param  ?int  $attendue  la proposition que le client a vue (revue Pat, étape 4, P4) */
+    private static function propositionOuverte(Appointment $rdv, ?int $attendue = null): AppointmentProposal
     {
         $proposition = $rdv->status === StatutRendezVous::Proposition
             ? AppointmentProposal::query()->where('appointment_id', $rdv->id)->where('status', 'en_attente')->latest('id')->lockForUpdate()->first()
@@ -529,6 +579,10 @@ final class TransitionRendezVous
 
         if ($proposition === null) {
             throw new TransitionInterdite('Cette proposition n\'attend plus de réponse.');
+        }
+
+        if ($attendue !== null && (int) $proposition->id !== $attendue) {
+            throw new TransitionInterdite('Le garage vient de changer sa proposition : relisez-la avant de répondre.');
         }
 
         return $proposition;
@@ -603,10 +657,16 @@ final class TransitionRendezVous
         ]);
     }
 
+    /** Un verrou par base : les tests, l'application locale, une démo et la production ne se bloquent pas (revue Pat, L2). */
+    private static function verrou(): string
+    {
+        return 'garage-bosspam:creneaux:'.DB::connection()->getDatabaseName();
+    }
+
     /** @template T @param callable(): T $travail @return T */
     private static function sousVerrou(callable $travail): mixed
     {
-        $obtenu = (int) (DB::selectOne('SELECT GET_LOCK(?, 10) AS obtenu', [self::VERROU])->obtenu ?? 0);
+        $obtenu = (int) (DB::selectOne('SELECT GET_LOCK(?, 10) AS obtenu', [self::verrou()])->obtenu ?? 0);
 
         if ($obtenu !== 1) {
             throw new CalendrierOccupe; // traité comme un créneau pris, avec un message (revue Pat, H2)
@@ -615,7 +675,7 @@ final class TransitionRendezVous
         try {
             return DB::transaction($travail);
         } finally {
-            DB::selectOne('SELECT RELEASE_LOCK(?) AS libere', [self::VERROU]);
+            DB::selectOne('SELECT RELEASE_LOCK(?) AS libere', [self::verrou()]);
         }
     }
 }

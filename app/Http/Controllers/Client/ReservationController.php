@@ -260,7 +260,9 @@ class ReservationController extends Controller
         $request->validate(['debut' => ['required', 'date_format:Y-m-d H:i']], ['debut.required' => 'Choisissez une heure.']);
         $debut = Carbon::createFromFormat('Y-m-d H:i', $request->input('debut'));
 
-        if (! CalculCreneaux::estLibre($this->service($brouillon), $debut, $this->rdvEnCours($request, $brouillon))) {
+        [$duree, $battement] = $this->dureeGardee($request, $brouillon, $this->service($brouillon));
+
+        if (! CalculCreneaux::estLibre($this->service($brouillon), $debut, $this->rdvEnCours($request, $brouillon), $duree, $battement)) {
             throw ValidationException::withMessages(['debut' => 'Ce créneau n\'est plus libre. Choisissez-en un autre.']);
         }
 
@@ -271,7 +273,8 @@ class ReservationController extends Controller
 
     private function donneesDate(Request $request, array $brouillon, Service $service): array
     {
-        $creneaux = CalculCreneaux::pourService($service, $this->rdvEnCours($request, $brouillon));
+        [$duree, $battement] = $this->dureeGardee($request, $brouillon, $service);
+        $creneaux = CalculCreneaux::pourService($service, $this->rdvEnCours($request, $brouillon), null, null, $duree, $battement);
         $jours = array_keys($creneaux);
         $choisi = $request->query('jour');
         $choisi = is_string($choisi) && isset($creneaux[$choisi]) ? $choisi
@@ -352,6 +355,19 @@ class ReservationController extends Controller
     private function service(array $brouillon): ?Service
     {
         return isset($brouillon['service']) ? Service::query()->where('slug', $brouillon['service'])->first() : null;
+    }
+
+    /**
+     * En modification, si le service ne change pas : la durée et le temps de route du rendez-vous (le garage a pu les
+     * changer), sinon ceux du service (null, null). Revue Pat, étape 4, P1.
+     *
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function dureeGardee(Request $request, array $brouillon, ?Service $service): array
+    {
+        $rdv = $this->rdvEnCours($request, $brouillon);
+
+        return $rdv && $service && (int) $rdv->service_id === (int) $service->id ? [$rdv->dureeMinutes(), $rdv->buffer_minutes] : [null, null];
     }
 
     private function rdvEnCours(Request $request, array $brouillon): ?Appointment

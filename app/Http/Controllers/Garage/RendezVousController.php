@@ -8,6 +8,7 @@ use App\Enums\StatutRendezVous;
 use App\Exceptions\AucunChangement;
 use App\Exceptions\CreneauPris;
 use App\Exceptions\HorsRegles;
+use App\Exceptions\RendezVousChange;
 use App\Exceptions\TransitionInterdite;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\RendezVousRequest;
@@ -38,9 +39,9 @@ class RendezVousController extends Controller
     {
         return view('garage.rendez-vous.a-traiter', [
             'enAttente' => Appointment::query()->where('status', StatutRendezVous::EnAttente->value)
-                ->with(['client', 'service', 'vehicle', 'dernierEvenement'])->orderBy('starts_at')->get(),
+                ->with(['client', 'service', 'vehicle', 'dernierEvenement', 'propositionEnAttente'])->orderBy('starts_at')->get(),
             'propositions' => Appointment::query()->where('status', StatutRendezVous::Proposition->value)
-                ->with(['client', 'service', 'propositionEnAttente'])->orderBy('starts_at')->get(),
+                ->with(['client', 'service', 'vehicle', 'propositionEnAttente'])->orderBy('starts_at')->get(),
             'demandes' => ServiceRequest::query()->where('status', StatutDemande::Nouvelle->value)->with('service')->latest()->limit(5)->get(),
             'nombreDemandes' => ServiceRequest::query()->where('status', StatutDemande::Nouvelle->value)->count(),
         ]);
@@ -48,9 +49,10 @@ class RendezVousController extends Controller
 
     public function index(Request $request): View
     {
-        $periode = array_key_exists((string) $request->query('periode'), self::PERIODES) ? (string) $request->query('periode') : 'a-venir';
-        $statut = StatutRendezVous::tryFrom((string) $request->query('statut'));
-        $recherche = trim((string) $request->query('q'));
+        $periode = $this->texte($request, 'periode');
+        $periode = array_key_exists($periode, self::PERIODES) ? $periode : 'a-venir';
+        $statut = StatutRendezVous::tryFrom($this->texte($request, 'statut'));
+        $recherche = trim($this->texte($request, 'q'));
 
         $rendezVous = Appointment::query()->with(['client', 'service', 'vehicle'])
             ->when($periode === 'a-venir', fn ($q) => $q->where('starts_at', '>=', today())->orderBy('starts_at'))
@@ -68,10 +70,10 @@ class RendezVousController extends Controller
     /** Sans client choisi : chercher le client. Avec `?client=CL-…` : le formulaire. */
     public function create(Request $request): View
     {
-        $client = $request->query('client') ? $this->clientReservable((string) $request->query('client')) : null;
+        $client = $this->texte($request, 'client') !== '' ? $this->clientReservable($this->texte($request, 'client')) : null;
 
         if ($client === null) {
-            $recherche = trim((string) $request->query('q'));
+            $recherche = trim($this->texte($request, 'q'));
 
             return view('garage.rendez-vous.choisir-client', [
                 'recherche' => $recherche,
@@ -135,7 +137,9 @@ class RendezVousController extends Controller
                 'frais' => $request->fraisCents(),
                 'notes_internes' => $request->validated('notes_internes'),
                 'message' => $request->validated('message'),
-            ], (string) $request->validated('mode'), $request->boolean('forcer'));
+            ], (string) $request->validated('mode'), $request->boolean('forcer'), (string) $request->validated('version'));
+        } catch (RendezVousChange $erreur) {
+            return redirect()->route('garage.rendez-vous.show', $rdv)->with('erreur', $erreur->getMessage());
         } catch (AucunChangement $erreur) {
             return redirect()->route('garage.rendez-vous.show', $rdv)->with('statut', $erreur->getMessage());
         } catch (HorsRegles|CreneauPris|TransitionInterdite $erreur) {
@@ -150,9 +154,18 @@ class RendezVousController extends Controller
         });
     }
 
+    /** Accepter la version AFFICHÉE (champ `version`) : si le client l'a changée entre-temps, on n'accepte rien (P3). */
     public function accepter(Request $request, Appointment $rdv): RedirectResponse
     {
-        return $this->agir(fn () => TransitionRendezVous::accepter($rdv, $request->user('garage')), 'Rendez-vous '.$rdv->ref.' accepté : il est confirmé.');
+        $version = $request->validate(['version' => ['required', 'string', 'size:40']])['version'];
+
+        return $this->agir(fn () => TransitionRendezVous::accepter($rdv, $request->user('garage'), $version), 'Rendez-vous '.$rdv->ref.' accepté : il est confirmé.');
+    }
+
+    /** Retirer l'autre date proposée : le rendez-vous garde sa date d'origine (revue Pat, L5). */
+    public function retirerProposition(Request $request, Appointment $rdv): RedirectResponse
+    {
+        return $this->agir(fn () => TransitionRendezVous::retirerProposition($rdv, $request->user('garage')), 'Autre date retirée : le rendez-vous garde sa date d\'origine.', true);
     }
 
     public function refuser(Request $request, Appointment $rdv): RedirectResponse
@@ -182,7 +195,7 @@ class RendezVousController extends Controller
 
         $kilometrage = isset($v['kilometrage']) ? (int) $v['kilometrage'] : null;
 
-        if ($vehicule && $kilometrage !== null && $vehicule->mileage !== null && $kilometrage < $vehicule->mileage && ! $request->boolean('confirmer_km')) {
+        if ($vehicule && $kilometrage !== null && $vehicule->mileage !== null && $kilometrage < $vehicule->mileage && $rdv->estLeDernierRelevePossible() && ! $request->boolean('confirmer_km')) {
             throw ValidationException::withMessages([
                 'kilometrage' => 'C\'est moins que le dernier relevé ('.number_format($vehicule->mileage, 0, ',', ' ').' km). Vérifiez le compteur, puis cochez « je confirme ».',
             ])->errorBag('terminer');
@@ -220,6 +233,14 @@ class RendezVousController extends Controller
 
     // ---------------------------------------------------------------- outils
 
+    /** Un paramètre attendu en texte : un tableau (`?q[]=`) vaut vide, jamais une erreur 500 (revue Pat, P15). */
+    private function texte(Request $request, string $cle): string
+    {
+        $valeur = $request->query($cle);
+
+        return is_string($valeur) ? $valeur : '';
+    }
+
     private function clientReservable(string $ref): ?Client
     {
         return Client::query()->where('ref', $ref)->where('status', '!=', StatutClient::Desactive->value)->first();
@@ -234,10 +255,16 @@ class RendezVousController extends Controller
             $services->push($rdv->service); // service désactivé depuis : il reste choisi
         }
 
+        $vehicules = $client->vehicles()->get();
+
+        if ($rdv?->vehicle && ! $vehicules->contains('id', $rdv->vehicle_id)) {
+            $vehicules->push($rdv->vehicle); // mis à la corbeille par le client : il reste celui du rendez-vous (P8)
+        }
+
         return [
             'client' => $client,
             'rdv' => $rdv?->loadMissing('propositionEnAttente'),
-            'vehicules' => $client->vehicles()->get(),
+            'vehicules' => $vehicules,
             'services' => $services,
         ];
     }

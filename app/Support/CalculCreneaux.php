@@ -29,8 +29,12 @@ final class CalculCreneaux
      * @param  ?CarbonInterface  $jourSeul  ne calculer que ce jour-là (vérification avant d'écrire)
      * @return array<string, list<Carbon>> 'Y-m-d' => débuts libres, dans l'ordre
      */
-    public static function pourService(Service $service, ?Appointment $exclu = null, ?CarbonInterface $jourSeul = null, ?CarbonInterface $maintenant = null): array
+    public static function pourService(Service $service, ?Appointment $exclu = null, ?CarbonInterface $jourSeul = null, ?CarbonInterface $maintenant = null, ?int $duree = null, ?int $battement = null): array
     {
+        // Durée et temps de route : ceux du service, ou ceux d'un rendez-vous déplacé qui garde son service (le garage
+        // a pu les changer — revue Pat, étape 4, P1).
+        $duree ??= $service->duration_minutes;
+        $battement ??= $service->buffer_minutes;
         $maintenant = Carbon::instance($maintenant ?? now());
         $plusTot = $maintenant->copy()->addHours((int) reglage('rdv.preavis_minimal_heures'));
         $dernierJour = $maintenant->copy()->startOfDay()->addDays((int) reglage('rdv.horizon_jours'));
@@ -51,12 +55,12 @@ final class CalculCreneaux
 
             if (! $service->estSuspendu(Carbon::parse($jour))) {
                 foreach ($plages as [$ouverture, $fermeture]) {
-                    for ($candidat = $ouverture->copy(); $candidat->copy()->addMinutes($service->duration_minutes)->lte($fermeture); $candidat->addMinutes($pas)) {
+                    for ($candidat = $ouverture->copy(); $candidat->copy()->addMinutes($duree)->lte($fermeture); $candidat->addMinutes($pas)) {
                         if ($candidat->lt($plusTot)) {
                             continue;
                         }
 
-                        $finOccupee = $candidat->copy()->addMinutes($service->duration_minutes + $service->buffer_minutes);
+                        $finOccupee = $candidat->copy()->addMinutes($duree + $battement);
 
                         if (! self::chevauche($candidat, $finOccupee, $occupations)) {
                             $libres[] = $candidat->copy();
@@ -72,9 +76,9 @@ final class CalculCreneaux
     }
 
     /** Le créneau qui commence à $debut est-il libre pour ce service ? (recalcul complet du jour, sous verrou) */
-    public static function estLibre(Service $service, CarbonInterface $debut, ?Appointment $exclu = null): bool
+    public static function estLibre(Service $service, CarbonInterface $debut, ?Appointment $exclu = null, ?int $duree = null, ?int $battement = null): bool
     {
-        $jour = self::pourService($service, $exclu, $debut)[$debut->toDateString()] ?? [];
+        $jour = self::pourService($service, $exclu, $debut, null, $duree, $battement)[$debut->toDateString()] ?? [];
 
         foreach ($jour as $libre) {
             if ($libre->equalTo($debut)) {
@@ -160,6 +164,12 @@ final class CalculCreneaux
         }
 
         $alertes = [];
+
+        // Permis pour consigner un travail déjà fait, mais jamais par mégarde (revue Pat, étape 4, P10).
+        if ($debut->lte(now())) {
+            $alertes[] = 'Cette heure est déjà passée : le rendez-vous servira à consigner un travail fait.';
+        }
+
         $parJour = HeuresOuverture::parJour();
         $plages = HeuresOuverture::plagesLe($debut, $parJour);
 

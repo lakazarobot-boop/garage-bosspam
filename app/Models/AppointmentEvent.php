@@ -43,6 +43,7 @@ class AppointmentEvent extends Model
             'proposition_acceptee' => 'Autre date acceptée par le client',
             'proposition_refusee' => 'Autre date refusée par le client',
             'proposition_expiree' => 'Autre date restée sans réponse',
+            'proposition_retiree' => 'Autre date retirée par le garage',
             'termine' => 'Terminé',
             'absent' => 'Client absent',
             default => $this->action,

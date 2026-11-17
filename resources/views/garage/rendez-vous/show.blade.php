@@ -35,6 +35,8 @@
                 (au lieu de {{ Format::date($rdv->starts_at) }}, {{ Format::heureRonde($rdv->starts_at) }}), envoyée le {{ Format::dateHeure($proposition->created_at) }}.</p>
             @if ($proposition->message)<p class="text-texte">Votre message : « {{ $proposition->message }} »</p>@endif
             <p class="text-texte-2">{{ $proposition->starts_at->isPast() ? 'Cette date est passée sans réponse : elle tombera d\'elle-même et le rendez-vous reviendra dans « À traiter ».' : 'Les deux créneaux restent retenus jusqu\'à sa réponse.' }}</p>
+            <form method="POST" action="{{ route('garage.rendez-vous.retirer-proposition', $rdv) }}">@csrf
+                <x-bouton type="submit" variante="secondaire" class="px-4"><x-icone nom="x" /> Retirer cette proposition</x-bouton></form>
         </section>
     @endif
 
@@ -44,7 +46,7 @@
             <h2 id="titre-actions" class="text-lg font-bold">Traiter</h2>
             <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 @if ($rdv->status === Statut::EnAttente && ! $commence)
-                    <form method="POST" action="{{ route('garage.rendez-vous.accepter', $rdv) }}">@csrf
+                    <form method="POST" action="{{ route('garage.rendez-vous.accepter', $rdv) }}">@csrf <input type="hidden" name="version" value="{{ $rdv->empreinte() }}">
                         <x-bouton type="submit" class="w-full sm:w-auto"><x-icone nom="check" /> Accepter</x-bouton></form>
                 @endif
                 <x-bouton variante="secondaire" :href="route('garage.rendez-vous.edit', $rdv)"><x-icone nom="pencil" /> Modifier ou déplacer</x-bouton>
@@ -65,7 +67,9 @@
                             <label class="flex min-h-11 items-start gap-3"><input type="checkbox" name="confirmer_km" value="1" class="mt-1 size-5 accent-marque"> <span>Je confirme ce kilométrage</span></label>
                         @endif
                         <label class="flex min-h-11 items-start gap-3">
-                            <input type="checkbox" name="vidange" value="1" class="mt-1 size-5 accent-marque" @checked(old('vidange', $estVidange))>
+                            {{-- Le 0 caché garde la case DÉCOCHÉE après une erreur (revue Pat, P12) --}}
+                            <input type="hidden" name="vidange" value="0">
+                            <input type="checkbox" name="vidange" value="1" class="mt-1 size-5 accent-marque" @checked((string) old('vidange', $estVidange ? '1' : '0') === '1')>
                             <span><span class="font-semibold">Vidange faite</span><span class="block text-texte-2">Met à jour le suivi de vidange du véhicule (date du rendez-vous et kilométrage relevé).</span></span>
                         </label>
                     @else

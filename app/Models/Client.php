@@ -207,6 +207,12 @@ class Client extends Authenticatable
         return $this->appointments()->aVenir()->count() >= (int) reglage('rdv.plafond_a_venir');
     }
 
+    /** Peut répondre en ligne à une autre date proposée : compte activé, ni désactivé ni à la corbeille. */
+    public function peutRepondreEnLigne(): bool
+    {
+        return $this->status === StatutClient::Actif && ! $this->trashed();
+    }
+
     /** Toute activité remet à zéro le compteur de conservation (cahier § 7.1, modélisation § 2.5). */
     public function noterActivite(): void
     {

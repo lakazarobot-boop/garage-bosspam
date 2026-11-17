@@ -193,6 +193,7 @@ Route::prefix('garage')->name('garage.')->group(function () {
             Route::post('/rendez-vous/{rdv}/annuler', [RendezVousGarage::class, 'annuler'])->name('rendez-vous.annuler');
             Route::post('/rendez-vous/{rdv}/terminer', [RendezVousGarage::class, 'terminer'])->name('rendez-vous.terminer');
             Route::post('/rendez-vous/{rdv}/absent', [RendezVousGarage::class, 'absent'])->name('rendez-vous.absent');
+            Route::post('/rendez-vous/{rdv}/retirer-proposition', [RendezVousGarage::class, 'retirerProposition'])->name('rendez-vous.retirer-proposition');
         });
 
         // Photos (véhicules, rendez-vous, demandes) : le contrôleur vérifie le droit selon ce à quoi la photo est jointe

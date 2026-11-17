@@ -18,9 +18,9 @@
             @if ($proposition->message)<p>Message du garage : « {{ $proposition->message }} »</p>@endif
             @if ($proposition->starts_at->isFuture())
                 <div class="flex flex-col gap-3 sm:flex-row">
-                    <form method="POST" action="{{ route('client.rendez-vous.proposition.accepter', $rdv->ref) }}">@csrf
+                    <form method="POST" action="{{ route('client.rendez-vous.proposition.accepter', $rdv->ref) }}">@csrf <input type="hidden" name="proposition" value="{{ $proposition->id }}">
                         <x-bouton type="submit" class="w-full sm:w-auto"><x-icone nom="check" /> Accepter cette date</x-bouton></form>
-                    <form method="POST" action="{{ route('client.rendez-vous.proposition.refuser', $rdv->ref) }}">@csrf
+                    <form method="POST" action="{{ route('client.rendez-vous.proposition.refuser', $rdv->ref) }}">@csrf <input type="hidden" name="proposition" value="{{ $proposition->id }}">
                         <x-bouton type="submit" variante="secondaire" class="w-full sm:w-auto"><x-icone nom="x" /> Garder ma date</x-bouton></form>
                 </div>
                 <p class="text-texte-2">Si vous gardez votre date, elle repasse en attente et le garage vous recontacte.</p>

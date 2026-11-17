@@ -29,7 +29,12 @@
     <form method="POST" action="{{ $enModification ? route('garage.rendez-vous.update', $rdv) : route('garage.rendez-vous.store') }}" class="space-y-6" novalidate
           x-data="formulaireRendezVous(@js($valeurs), @js($durees), @js(route('garage.rendez-vous.heures-libres')), @js($rdv?->ref), @js($enModification))">
         @csrf
-        @if ($enModification) @method('PUT') @else <input type="hidden" name="client" value="{{ $client->ref }}"> @endif
+        @if ($enModification)
+            @method('PUT')
+            <input type="hidden" name="version" value="{{ $rdv->empreinte() }}">
+        @else
+            <input type="hidden" name="client" value="{{ $client->ref }}">
+        @endif
 
         @if ($alertes !== [])
             <div role="alert" class="space-y-3 rounded-2xl border-2 border-attente bg-attente-fond p-5 text-attente">
@@ -66,7 +71,7 @@
                 @foreach ($vehicules as $vehicule)
                     <label class="flex min-h-11 items-center gap-3 rounded-xl border border-separateur px-4 py-2 has-[:checked]:border-marque has-[:checked]:bg-pastille">
                         <input type="radio" name="vehicule" value="{{ $vehicule->ref }}" x-model="vehicule" class="size-5 accent-marque" @checked($valeurs['vehicule'] === $vehicule->ref)>
-                        <span><span class="font-semibold">{{ $vehicule->nom() }}</span> <span class="text-texte-3">{{ $vehicule->mileage !== null ? '· '.number_format($vehicule->mileage, 0, ',', ' ').' km' : '' }}</span></span>
+                        <span><span class="font-semibold">{{ $vehicule->nom() }}</span> <span class="text-texte-3">{{ $vehicule->mileage !== null ? '· '.number_format($vehicule->mileage, 0, ',', ' ').' km' : '' }}{{ $vehicule->trashed() ? ' · retiré par le client' : '' }}</span></span>
                     </label>
                 @endforeach
                 <label class="flex min-h-11 items-center gap-3 rounded-xl border border-separateur px-4 py-2 has-[:checked]:border-marque has-[:checked]:bg-pastille">
@@ -119,10 +124,15 @@
                         <input type="radio" name="mode" value="appliquer" x-model="mode" class="mt-1 size-5 accent-marque" @checked($valeurs['mode'] === 'appliquer')>
                         <span><span class="font-semibold">Appliquer et avertir</span><span class="block text-texte-2">Le rendez-vous est déplacé et confirmé ; le client le voit dans son espace (et le recevra par courriel à l'étape 6).</span></span>
                     </label>
-                    <label class="flex min-h-11 items-start gap-3">
-                        <input type="radio" name="mode" value="proposer" x-model="mode" class="mt-1 size-5 accent-marque" @checked($valeurs['mode'] === 'proposer')>
-                        <span><span class="font-semibold">Proposer au client</span><span class="block text-texte-2">Il accepte ou refuse dans son espace ; d'ici là, les deux créneaux restent retenus.</span></span>
-                    </label>
+                    @if ($client->peutRepondreEnLigne())
+                        <label class="flex min-h-11 items-start gap-3">
+                            <input type="radio" name="mode" value="proposer" x-model="mode" class="mt-1 size-5 accent-marque" @checked($valeurs['mode'] === 'proposer')>
+                            <span><span class="font-semibold">Proposer au client</span><span class="block text-texte-2">Il accepte ou refuse dans son espace ; d'ici là, les deux créneaux restent retenus.</span></span>
+                        </label>
+                    @else
+                        <p class="flex items-start gap-2 text-texte-2"><x-icone nom="lock" class="mt-0.5 shrink-0 text-texte-3" />
+                            <span>« Proposer au client » n'est pas possible : il n'a pas de compte actif pour répondre en ligne. Appliquez le changement et prévenez-le par téléphone.</span></p>
+                    @endif
                     <div x-cloak x-show="mode === 'proposer'">
                         <x-champ-zone nom="message" libelle="Message au client" :lignes="2" maxlength="500" :facultatif="true" aide="Par exemple : « Je peux passer plutôt mardi matin. »" />
                     </div>

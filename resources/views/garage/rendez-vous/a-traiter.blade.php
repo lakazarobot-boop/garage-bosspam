@@ -20,6 +20,7 @@
                         @unless ($rdv->starts_at->isPast())
                             <form method="POST" action="{{ route('garage.rendez-vous.accepter', $rdv) }}" class="px-5 pb-4 sm:py-4 sm:pl-0">
                                 @csrf
+                                <input type="hidden" name="version" value="{{ $rdv->empreinte() }}">
                                 <x-bouton type="submit" variante="secondaire" class="w-full px-4 sm:w-auto" aria-label="Accepter le rendez-vous {{ $rdv->ref }}"><x-icone nom="check" /> Accepter</x-bouton>
                             </form>
                         @endunless

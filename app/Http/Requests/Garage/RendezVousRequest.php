@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Client;
 use App\Models\Service;
 use App\Models\Vehicle;
+use App\Support\Deplacement;
 use App\Support\Montant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -47,8 +48,13 @@ class RendezVousRequest extends FormRequest
         $servicesPermis = Service::query()->where('is_active', true)->pluck('slug')
             ->when($rdv, fn ($slugs) => $slugs->push($rdv->service->slug))->unique()->all();
 
+        // Le véhicule actuel du rendez-vous reste permis même si le client l'a mis à la corbeille (revue Pat, P8).
+        $permis = array_merge(['nouveau'], $client ? $client->vehicles()->pluck('ref')->all() : [], $rdv?->vehicle ? [$rdv->vehicle->ref] : []);
+
         return [
-            'vehicule' => ['nullable', 'string', Rule::in(array_merge(['nouveau'], $client ? $client->vehicles()->pluck('ref')->all() : []))],
+            'client' => [$rdv ? 'nullable' : 'required', 'string'],
+            'version' => [$rdv ? 'required' : 'nullable', 'string', 'size:40'],
+            'vehicule' => ['nullable', 'string', Rule::in($permis)],
             'nouveau_make' => ['exclude_unless:vehicule,nouveau', 'required', 'string', 'max:60'],
             'nouveau_model' => ['exclude_unless:vehicule,nouveau', 'required', 'string', 'max:60'],
             'nouveau_year' => ['exclude_unless:vehicule,nouveau', 'nullable', 'integer', 'between:1900,2050'],
@@ -129,9 +135,24 @@ class RendezVousRequest extends FormRequest
         ];
     }
 
+    /**
+     * null = selon la zone. En modification, si la ZONE change et que le champ garde l'ancien montant (pas touché),
+     * les frais suivent la nouvelle zone (revue Pat, étape 4, P9) ; un montant retapé l'emporte toujours.
+     */
     public function fraisCents(): ?int
     {
-        return $this->filled('frais') ? Montant::versCents($this->validated('frais')) : null;
+        if (! $this->filled('frais')) {
+            return null;
+        }
+
+        $cents = Montant::versCents($this->validated('frais'));
+        $rdv = $this->rendezVous();
+
+        if ($rdv && $cents === $rdv->travel_fee_cents && Deplacement::zone($this->adresse()['postal_code'], $this->adresse()['city']) !== $rdv->travel_zone) {
+            return null;
+        }
+
+        return $cents;
     }
 
     /**
@@ -151,6 +172,10 @@ class RendezVousRequest extends FormRequest
             ]);
         }
 
+        if ($choix && ($rdv = $this->rendezVous()) && $rdv->vehicle?->ref === $choix) {
+            return $rdv->vehicle; // le sien, même à la corbeille
+        }
+
         return $choix ? $client->vehicles()->where('ref', $choix)->first() : null;
     }
 
@@ -167,6 +192,8 @@ class RendezVousRequest extends FormRequest
             return $rdv->client;
         }
 
-        return Client::query()->where('ref', (string) $this->input('client'))->where('status', '!=', 'desactive')->first();
+        $ref = $this->input('client');
+
+        return is_string($ref) ? Client::query()->where('ref', $ref)->where('status', '!=', 'desactive')->first() : null;
     }
 }

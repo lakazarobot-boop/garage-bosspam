@@ -122,7 +122,7 @@ await capture(garageTel, 'garage-route-du-jour');
 await garageTel.goto(base + `/garage/rendez-vous/${rdvJour}`);
 const kmAvant = Number((await texte(garageTel)).match(/Dernier relevé : ([\d  ]+) km/)?.[1].replace(/\D/g, '') ?? 0);
 await garageTel.fill('#champ-kilometrage', String(kmAvant + 500));
-ok(await garageTel.isChecked('input[name=vidange]'), 'terminer : « vidange faite » coché pour un changement d\'huile');
+ok(await garageTel.isChecked('input[type=checkbox][name=vidange]'), 'terminer : « vidange faite » coché pour un changement d\'huile');
 await auditer(garageTel, 'fiche, terminer');
 await capture(garageTel, 'garage-terminer');
 await soumettre(garageTel, 'form[action$="/terminer"]');

@@ -6,6 +6,7 @@ use App\Enums\ActionJournal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Garage\FermetureRequest;
 use App\Models\Appointment;
+use App\Models\AppointmentProposal;
 use App\Models\BlockedPeriod;
 use App\Support\Format;
 use App\Support\Journal;
@@ -36,20 +37,32 @@ class FermetureController extends Controller
             ->where('starts_at', '<', $periode['ends_at'])->where('ends_at', '>', $periode['starts_at'])
             ->with('service')->orderBy('starts_at')->get();
 
-        if ($deja->isNotEmpty() && ! $request->boolean('bloquer_quand_meme')) {
+        // … et les autres dates PROPOSÉES qui attendent la réponse d'un client (revue Pat, étape 4, P5).
+        $proposees = AppointmentProposal::query()->where('status', 'en_attente')
+            ->whereHas('appointment', fn ($q) => $q->quiRetiennent())
+            ->where('starts_at', '<', $periode['ends_at'])->where('ends_at', '>', $periode['starts_at'])
+            ->with('appointment.service')->orderBy('starts_at')->get();
+
+        if (($deja->isNotEmpty() || $proposees->isNotEmpty()) && ! $request->boolean('bloquer_quand_meme')) {
             return back()->withInput()->with('conflits', $deja->map(fn (Appointment $rdv) => [
                 'ref' => $rdv->ref,
                 'quand' => ucfirst(Format::date($rdv->starts_at)).', '.Format::heureRonde($rdv->starts_at),
                 'service' => $rdv->service->name,
                 'statut' => $rdv->status->libelle(),
-            ])->all());
+            ])->concat($proposees->map(fn (AppointmentProposal $p) => [
+                'ref' => $p->appointment->ref,
+                'quand' => ucfirst(Format::date($p->starts_at)).', '.Format::heureRonde($p->starts_at),
+                'service' => $p->appointment->service->name,
+                'statut' => 'autre date proposée, en attente du client',
+            ]))->all());
         }
 
         $periode = BlockedPeriod::create($periode + ['created_by_user_id' => $request->user('garage')->id]);
         Journal::consigner($request->user('garage'), ActionJournal::FermetureAjoutee, $periode, ['periode' => $periode->libelle()]);
 
         return redirect()->route('garage.fermetures')->with('statut', 'Période bloquée : '.$periode->libelle().'. Aucun client ne pourra réserver pendant ce temps.'
-            .($deja->isNotEmpty() ? ' '.$deja->count().' rendez-vous déjà pris restent à reprendre avec les clients : '.$deja->pluck('ref')->implode(', ').'.' : ''));
+            .($deja->isNotEmpty() ? ' '.$deja->count().' rendez-vous déjà pris restent à reprendre avec les clients : '.$deja->pluck('ref')->implode(', ').'.' : '')
+            .($proposees->isNotEmpty() ? ' Autres dates proposées dans la période (le client ne pourra plus les accepter) : '.$proposees->map(fn ($p) => $p->appointment->ref)->implode(', ').'.' : ''));
     }
 
     public function destroy(Request $request, BlockedPeriod $periode): RedirectResponse

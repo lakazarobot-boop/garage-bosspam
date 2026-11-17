@@ -17,6 +17,7 @@ use App\Support\CalculCreneaux;
 use App\Support\TransitionRendezVous;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\EnvoieLaVersionAffichee;
 use Tests\TestCase;
 
 /**
@@ -27,7 +28,7 @@ use Tests\TestCase;
  */
 class RendezVousGarageTest extends TestCase
 {
-    use RefreshDatabase;
+    use EnvoieLaVersionAffichee, RefreshDatabase;
 
     private const ADRESSE = ['address_line' => '4521, rue Fabre', 'city' => 'Montréal', 'postal_code' => 'H2J 3V6'];
 
@@ -286,8 +287,8 @@ class RendezVousGarageTest extends TestCase
         $this->assertSame('acceptee', $proposition->fresh()->status);
         $this->assertTrue(CalculCreneaux::estLibre($this->huile, Carbon::parse('2026-11-18 10:00')));
 
-        // Une seconde réponse ne fait rien.
-        $this->post(route('client.rendez-vous.proposition.refuser', $rdv->ref))->assertSessionHas('erreur');
+        // Une seconde réponse (la page d'avant, avec la même proposition) ne fait rien.
+        $this->post(route('client.rendez-vous.proposition.refuser', $rdv->ref), ['proposition' => $proposition->id])->assertSessionHas('erreur');
         $this->assertSame(StatutRendezVous::Confirme, $rdv->fresh()->status);
     }
 
