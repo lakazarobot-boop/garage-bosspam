@@ -82,6 +82,9 @@ class ClientController extends Controller
             ->get();
 
         return view('garage.clients.show', [
+            'vehicules' => $client->vehicles()->with('photos')->get(),
+            'rendezVous' => $client->appointments()->with(['service', 'vehicle'])->latest('starts_at')->limit(10)->get(),
+            'demandes' => $client->demandes()->latest()->get(),
             'client' => $client,
             'code' => $code,
             'message' => $code ? MessageAcces::texte($client, $code) : null,

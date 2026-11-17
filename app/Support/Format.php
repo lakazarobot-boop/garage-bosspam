@@ -59,6 +59,12 @@ final class Format
         return intdiv($minutes, 60).' h'.($reste ? ' '.str_pad((string) $reste, 2, '0', STR_PAD_LEFT) : '');
     }
 
+    /** Heure d'un rendez-vous : « 8 h », « 13 h 30 ». */
+    public static function heureRonde(?CarbonInterface $date): string
+    {
+        return $date ? self::heureCourte($date->format('H:i')) : '—';
+    }
+
     /** « 08:00 » → « 8 h » ; « 13:30:00 » → « 13 h 30 ». */
     public static function heureCourte(string $heure): string
     {

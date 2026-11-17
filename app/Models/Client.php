@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -62,6 +63,24 @@ class Client extends Authenticatable
     public function creePar(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
+    /** @return HasMany<Vehicle, $this> */
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class)->orderBy('make')->orderBy('model');
+    }
+
+    /** @return HasMany<Appointment, $this> */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /** @return HasMany<ServiceRequest, $this> */
+    public function demandes(): HasMany
+    {
+        return $this->hasMany(ServiceRequest::class);
     }
 
     public function nomComplet(): string
@@ -201,7 +220,9 @@ class Client extends Authenticatable
                 $ou->where('first_name', 'like', $motif)
                     ->orWhere('last_name', 'like', $motif)
                     ->orWhere('email', 'like', $motif)
-                    ->orWhere('ref', 'like', $motif);
+                    ->orWhere('ref', 'like', $motif)
+                    // Plaque (cahier M3) : « abc123 » trouve « ABC 123 ».
+                    ->orWhereHas('vehicles', fn (Builder $v) => $v->whereRaw("REPLACE(plate, ' ', '') LIKE ?", ['%'.addcslashes(strtoupper(str_replace(' ', '', $mot)), '%_\\').'%']));
 
                 if (strlen($chiffres) >= 3) {
                     $ou->orWhereRaw("REGEXP_REPLACE(phone, '[^0-9]', '') LIKE ?", ['%'.$chiffres.'%']);

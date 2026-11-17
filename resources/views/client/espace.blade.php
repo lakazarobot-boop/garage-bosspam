@@ -1,36 +1,47 @@
-@php($client = auth('client')->user())
+@php use App\Support\Format; @endphp
 <x-layouts.client titre="Tableau de bord">
-    <div class="space-y-1">
-        <h1 class="text-3xl font-extrabold">Bonjour {{ $client->first_name }}</h1>
-        <p class="text-texte-2">Bienvenue dans votre espace client {{ reglage('garage.nom') }}.</p>
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div class="space-y-1">
+            <h1 class="text-3xl font-extrabold">Bonjour {{ $client->first_name }}</h1>
+            <p class="text-texte-2">Votre espace client {{ reglage('garage.nom') }}.</p>
+        </div>
+        <x-bouton href="{{ route('client.reservation.nouvelle') }}"><x-icone nom="calendar-check" /> Prendre rendez-vous</x-bouton>
     </div>
 
-    <div class="grid gap-6 md:grid-cols-3">
-        @foreach ([
-            ['calendar-check', 'Mes rendez-vous', 'Prendre un rendez-vous, le modifier jusqu\'à 48 h avant, accepter une proposition du garage.'],
-            ['car', 'Mes véhicules', 'Kilométrage, vidange, pneus, photos et notes : l\'état d\'entretien de chaque véhicule.'],
-            ['user-round', 'Mon profil', 'Coordonnées, adresse d\'intervention, mot de passe et vos données.'],
-        ] as [$icone, $titre, $texte])
-            <article class="space-y-3 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
-                <div class="flex items-center gap-3">
-                    <span class="flex size-11 items-center justify-center rounded-xl bg-pastille text-marque"><x-icone :nom="$icone" /></span>
-                    <h2 class="text-lg font-bold">{{ $titre }}</h2>
-                </div>
-                <p class="text-texte-2">{{ $texte }}</p>
-                <p class="text-sm font-semibold text-attente">Bientôt disponible</p>
-            </article>
-        @endforeach
-    </div>
+    <section aria-labelledby="titre-prochain" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+        <h2 id="titre-prochain" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="calendar-days" class="text-marque" /> Prochain rendez-vous</h2>
+        @if ($prochain)
+            <a href="{{ route('client.rendez-vous.show', $prochain->ref) }}" class="block space-y-2 rounded-xl bg-section p-4 hover:bg-pastille">
+                <span class="block text-xl font-bold">{{ ucfirst(Format::date($prochain->starts_at)) }}, {{ Format::heureRonde($prochain->starts_at) }}</span>
+                <span class="block text-texte-2">{{ $prochain->service->name }}@if ($prochain->vehicle) · {{ $prochain->vehicle->nom() }}@endif</span>
+                <x-pastille :etat="$prochain->status" />
+            </a>
+        @else
+            <p class="text-texte-2">Aucun rendez-vous à venir.</p>
+        @endif
+        @if ($enAttente->count() > ($prochain && $prochain->status->value === 'en_attente' ? 1 : 0))
+            <p class="text-texte-2">{{ $enAttente->count() }} rendez-vous attendent la confirmation du garage. <a href="{{ route('client.rendez-vous') }}" class="font-semibold text-marque underline underline-offset-4">Voir mes rendez-vous</a></p>
+        @endif
+    </section>
 
-    <section aria-labelledby="titre-dossier" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
-        <h2 id="titre-dossier" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="clipboard-list" class="text-marque" /> Votre dossier au garage</h2>
-        <dl class="grid gap-4 sm:grid-cols-2">
-            <div><dt class="text-sm font-semibold text-texte-3">Nom</dt><dd class="font-semibold">{{ $client->nomComplet() }}</dd></div>
-            <div><dt class="text-sm font-semibold text-texte-3">Courriel</dt><dd class="font-semibold break-all">{{ $client->email }}</dd></div>
-            <div><dt class="text-sm font-semibold text-texte-3">Téléphone</dt><dd class="font-semibold">{{ $client->phone ?: 'non renseigné' }}</dd></div>
-            <div><dt class="text-sm font-semibold text-texte-3">Adresse d'intervention</dt>
-                <dd class="font-semibold">@if ($client->address_line){{ $client->address_line }}, {{ trim($client->city.' '.$client->postal_code) }}@else non renseignée @endif</dd></div>
-        </dl>
-        <p class="text-texte-2">Une information à corriger ? Appelez le garage au <a href="tel:{{ reglage('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ reglage('garage.telephone') }}</a>. Vous pourrez bientôt la modifier vous-même.</p>
+    <section aria-labelledby="titre-vehicules" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titre-vehicules" class="flex items-center gap-2 text-lg font-bold"><x-icone nom="car" class="text-marque" /> Mes véhicules</h2>
+            <x-bouton variante="secondaire" href="{{ route('client.vehicules.create') }}" class="px-4"><x-icone nom="plus" /> Ajouter un véhicule</x-bouton>
+        </div>
+        @if ($vehicules->isEmpty())
+            <p class="text-texte-2">Ajoutez votre véhicule : le garage saura quoi apporter, et vous suivrez sa vidange.</p>
+        @else
+            <ul class="grid gap-3 sm:grid-cols-2">
+                @foreach ($vehicules as $vehicule)
+                    <li>
+                        <a href="{{ route('client.vehicules.show', $vehicule->ref) }}" class="flex flex-col gap-2 rounded-xl border border-separateur p-4 hover:border-marque">
+                            <span class="font-bold text-marque">{{ $vehicule->nom() }}</span>
+                            <span class="flex flex-wrap items-center gap-2 text-texte-2">Vidange : <x-pastille :etat="$vehicule->etatVidange()" /></span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </section>
 </x-layouts.client>

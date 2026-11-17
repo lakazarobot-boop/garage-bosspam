@@ -123,16 +123,8 @@
         </section>
     </div>
 
-    {{-- ===== VÉHICULES ET RENDEZ-VOUS (étape 3) ===== --}}
-    <div class="grid gap-6 lg:grid-cols-2">
-        @foreach ([['car', 'Véhicules', 'Véhicules, vidange, pneus et photos.'], ['calendar-check', 'Rendez-vous', 'Rendez-vous passés et à venir, demandes.']] as [$icone, $titre, $texte])
-            <section class="space-y-3 rounded-2xl border border-dashed border-bordure-champ bg-carte p-6">
-                <h2 class="flex items-center gap-2 text-lg font-bold"><x-icone :nom="$icone" class="text-marque" /> {{ $titre }}</h2>
-                <p class="text-texte-2">{{ $texte }}</p>
-                <p class="text-sm font-semibold text-attente">Arrive à l'étape 3</p>
-            </section>
-        @endforeach
-    </div>
+    {{-- ===== VÉHICULES, RENDEZ-VOUS ET DEMANDES (étape 3) ===== --}}
+    @include('garage.clients._dossier')
 
     {{-- ===== JOURNAL DE LA FICHE ===== --}}
     <section aria-labelledby="titre-journal" class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">

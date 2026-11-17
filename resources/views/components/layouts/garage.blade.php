@@ -42,7 +42,7 @@
 
             <nav aria-label="Tableau de bord" class="flex-1 space-y-1 overflow-y-auto p-3">
                 @foreach ($menu as $element)
-                    @php($actif = request()->routeIs($element['route']))
+                    @php($actif = request()->routeIs($element['route'], $element['route'].'.*'))
                     <a href="{{ route($element['route']) }}"
                        @if ($actif) aria-current="page" @endif
                        class="flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold {{ $actif ? 'bg-pastille text-marque' : 'text-texte-2 hover:bg-section hover:text-texte' }}">

@@ -2,9 +2,16 @@
 
 use App\Http\Controllers\Client\ActivationController;
 use App\Http\Controllers\Client\ConnexionController as ConnexionClient;
+use App\Http\Controllers\Client\EspaceController;
 use App\Http\Controllers\Client\MotDePasseController as MotDePasseClient;
+use App\Http\Controllers\Client\PhotoController;
+use App\Http\Controllers\Client\ProfilController;
+use App\Http\Controllers\Client\RendezVousController as RendezVousClient;
+use App\Http\Controllers\Client\ReservationController;
+use App\Http\Controllers\Client\VehiculeController;
 use App\Http\Controllers\Garage\ClientController;
 use App\Http\Controllers\Garage\ConnexionController;
+use App\Http\Controllers\Garage\DemandeController as DemandeGarage;
 use App\Http\Controllers\Garage\EmployeController;
 use App\Http\Controllers\Garage\FermetureController;
 use App\Http\Controllers\Garage\HeuresController;
@@ -12,8 +19,10 @@ use App\Http\Controllers\Garage\InvitationController;
 use App\Http\Controllers\Garage\JournalController;
 use App\Http\Controllers\Garage\MotDePasseController as MotDePasseGarage;
 use App\Http\Controllers\Garage\ParametresController;
+use App\Http\Controllers\Garage\PhotoController as PhotoGarage;
 use App\Http\Controllers\Garage\ServiceController;
 use App\Http\Controllers\Garage\TableauDeBordController;
+use App\Http\Controllers\Public\DemandeController as DemandePublique;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,11 +35,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'accueil')->name('accueil');
 
-Route::view('/demande', 'public.en-construction', [
-    'titre' => 'Demande de rendez-vous ou de soumission',
-    'etape' => 3,
-    'texte' => 'Le formulaire de demande arrive bientôt. En attendant, appelez-nous : nous prenons votre demande au téléphone.',
-])->name('demande');
+// Demande d'un visiteur (cahier M2) — étape 3
+Route::get('/demande', [DemandePublique::class, 'create'])->name('demande');
+Route::post('/demande', [DemandePublique::class, 'store'])->middleware('throttle:formulaires-sensibles')->name('demande.store');
+Route::get('/demande/merci', [DemandePublique::class, 'merci'])->name('demande.merci');
 
 Route::view('/confidentialite', 'public.en-construction', [
     'titre' => 'Politique de confidentialité',
@@ -63,8 +71,39 @@ Route::middleware('guest:client')->group(function () {
 
 // auth.session : changer son mot de passe ferme les autres sessions ouvertes (revue Pat, 2026-11-16).
 Route::middleware(['auth:client', 'client.actif', 'auth.session'])->group(function () {
-    Route::view('/mon-espace', 'client.espace')->name('client.espace');
+    Route::get('/mon-espace', EspaceController::class)->name('client.espace');
     Route::post('/deconnexion', [ConnexionClient::class, 'destroy'])->name('client.deconnexion');
+
+    // Espace client (cahier M5) — étape 3. Chaque référence est cherchée parmi les données DU client (404 sinon).
+    Route::prefix('mon-espace')->name('client.')->group(function () {
+        Route::get('/profil', [ProfilController::class, 'edit'])->name('profil');
+        Route::put('/profil', [ProfilController::class, 'update'])->name('profil.update');
+        Route::put('/profil/courriel', [ProfilController::class, 'courriel'])->middleware('throttle:formulaires-sensibles')->name('profil.courriel');
+        Route::put('/profil/mot-de-passe', [ProfilController::class, 'motDePasse'])->middleware('throttle:formulaires-sensibles')->name('profil.mot-de-passe');
+
+        Route::get('/vehicules', [VehiculeController::class, 'index'])->name('vehicules');
+        Route::get('/vehicules/nouveau', [VehiculeController::class, 'create'])->name('vehicules.create');
+        Route::post('/vehicules', [VehiculeController::class, 'store'])->name('vehicules.store');
+        Route::get('/vehicules/{vehicule}', [VehiculeController::class, 'show'])->name('vehicules.show');
+        Route::get('/vehicules/{vehicule}/modifier', [VehiculeController::class, 'edit'])->name('vehicules.edit');
+        Route::put('/vehicules/{vehicule}', [VehiculeController::class, 'update'])->name('vehicules.update');
+        Route::delete('/vehicules/{vehicule}', [VehiculeController::class, 'destroy'])->name('vehicules.destroy');
+        Route::post('/vehicules/{vehicule}/photos', [VehiculeController::class, 'ajouterPhotos'])->name('vehicules.photos');
+        Route::delete('/vehicules/{vehicule}/photos/{photo}', [VehiculeController::class, 'supprimerPhoto'])->name('vehicules.photos.destroy');
+        Route::get('/photos/{photo}', PhotoController::class)->name('photo');
+
+        // Rendez-vous (cahier M5, M6)
+        Route::get('/rendez-vous', [RendezVousClient::class, 'index'])->name('rendez-vous');
+        Route::get('/rendez-vous/nouveau', [ReservationController::class, 'nouvelle'])->name('reservation.nouvelle');
+        Route::get('/rendez-vous/{rdv}', [RendezVousClient::class, 'show'])->name('rendez-vous.show');
+        Route::get('/rendez-vous/{rdv}/modifier', [ReservationController::class, 'modifier'])->name('reservation.modifier');
+        Route::post('/rendez-vous/{rdv}/annuler', [RendezVousClient::class, 'annuler'])->name('rendez-vous.annuler');
+        Route::get('/reservation/{etape}', [ReservationController::class, 'etape'])
+            ->whereIn('etape', ReservationController::ETAPES)->name('reservation.etape');
+        Route::post('/reservation/{etape}', [ReservationController::class, 'enregistrer'])
+            ->whereIn('etape', ReservationController::ETAPES)->name('reservation.enregistrer');
+        Route::post('/reservation', [ReservationController::class, 'confirmer'])->name('reservation.confirmer');
+    });
 });
 
 /*
@@ -126,6 +165,18 @@ Route::prefix('garage')->name('garage.')->group(function () {
 
         // Journal d'activité (cahier M11) — propriétaire seulement
         Route::get('/journal', [JournalController::class, 'index'])->middleware('can:journal')->name('journal');
+
+        // Demandes de visiteurs (cahier M2) — droit « Demandes et rendez-vous » ; convertir exige aussi « Clients »
+        Route::middleware('can:rendez_vous')->group(function () {
+            Route::get('/demandes', [DemandeGarage::class, 'index'])->name('demandes');
+            Route::get('/demandes/{demande}', [DemandeGarage::class, 'show'])->name('demandes.show');
+            Route::post('/demandes/{demande}/convertir', [DemandeGarage::class, 'convertir'])->name('demandes.convertir');
+            Route::post('/demandes/{demande}/refuser', [DemandeGarage::class, 'refuser'])->name('demandes.refuser');
+            Route::post('/demandes/{demande}/archiver', [DemandeGarage::class, 'archiver'])->name('demandes.archiver');
+        });
+
+        // Photos (véhicules, rendez-vous, demandes) : le contrôleur vérifie le droit selon ce à quoi la photo est jointe
+        Route::get('/photos/{photo}', PhotoGarage::class)->name('photo');
 
         // Services (cahier M9) — droit « Services et prix »
         Route::middleware('can:services')->group(function () {

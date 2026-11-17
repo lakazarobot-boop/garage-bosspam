@@ -16,6 +16,8 @@ enum ActionJournal: string
     case ClientReactive = 'client.reactive';
     case ClientActive = 'client.active';
     case ClientMotDePasseReinitialise = 'client.mot_de_passe_reinitialise';
+    case ClientCourrielModifie = 'client.courriel_modifie';
+    case ClientMotDePasseChange = 'client.mot_de_passe_change';
 
     case EmployeInvite = 'employe.invite';
     case EmployeInvitationRenvoyee = 'employe.invitation_renvoyee';
@@ -24,6 +26,10 @@ enum ActionJournal: string
     case EmployeReactive = 'employe.reactive';
     case EmployeARejoint = 'employe.a_rejoint';
     case PersonnelMotDePasseReinitialise = 'personnel.mot_de_passe_reinitialise';
+
+    case DemandeConvertie = 'demande.convertie';
+    case DemandeRefusee = 'demande.refusee';
+    case DemandeArchivee = 'demande.archivee';
 
     case ServiceCree = 'service.cree';
     case ServiceModifie = 'service.modifie';
@@ -54,6 +60,11 @@ enum ActionJournal: string
             self::EmployeReactive => 'a réactivé l\'accès de l\'employé',
             self::EmployeARejoint => 'a accepté son invitation et choisi son mot de passe',
             self::PersonnelMotDePasseReinitialise => 'a changé son mot de passe par le lien « mot de passe oublié »',
+            self::ClientCourrielModifie => 'a changé son courriel dans son espace (l\'ancienne adresse a été avertie)',
+            self::ClientMotDePasseChange => 'a changé son mot de passe dans son espace',
+            self::DemandeConvertie => 'a converti en client la demande',
+            self::DemandeRefusee => 'a refusé la demande',
+            self::DemandeArchivee => 'a archivé la demande',
             self::ServiceCree => 'a créé le service',
             self::ServiceModifie => 'a modifié le service',
             self::ServiceDesactive => 'a désactivé le service',
@@ -69,7 +80,7 @@ enum ActionJournal: string
     public function surSoiMeme(): bool
     {
         return in_array($this, [
-            self::ClientActive, self::ClientMotDePasseReinitialise,
+            self::ClientActive, self::ClientMotDePasseReinitialise, self::ClientCourrielModifie, self::ClientMotDePasseChange,
             self::EmployeARejoint, self::PersonnelMotDePasseReinitialise,
         ], true);
     }
@@ -80,6 +91,7 @@ enum ActionJournal: string
         return match (explode('.', $this->value)[0]) {
             'client' => 'clients',
             'service' => 'services',
+            'demande' => 'demandes',
             'parametres' => 'parametres',
             default => 'equipe',
         };
@@ -101,6 +113,11 @@ enum ActionJournal: string
             self::ClientReactive, self::EmployeReactive, self::EmployeARejoint => 'user-check',
             self::ClientMotDePasseReinitialise, self::PersonnelMotDePasseReinitialise => 'lock',
             self::ServiceCree, self::ServiceModifie, self::ServiceReactive => 'wrench',
+            self::ClientCourrielModifie => 'mail',
+            self::ClientMotDePasseChange => 'lock',
+            self::DemandeConvertie => 'user-check',
+            self::DemandeRefusee => 'x',
+            self::DemandeArchivee => 'check',
             self::ServiceDesactive => 'circle-pause',
             self::ParametresModifies => 'settings',
             self::HeuresModifiees => 'clock',

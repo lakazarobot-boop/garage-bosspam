@@ -31,8 +31,9 @@ class AccueilTest extends TestCase
 
     public function test_chaque_lien_de_l_accueil_mene_a_une_page_existante(): void
     {
-        // Étape 3 et étape 6 : encore « en construction ».
-        foreach (['/demande', '/confidentialite'] as $chemin) {
+        // Étape 3 : le formulaire de demande existe ; étape 6 : la politique est encore « en construction ».
+        $this->get('/demande')->assertOk()->assertSee('Envoyer ma demande', false);
+        foreach (['/confidentialite'] as $chemin) {
             $this->get($chemin)->assertOk()->assertSee('En construction', false);
         }
 

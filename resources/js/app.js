@@ -1,1 +1,1 @@
-//
+import './photos';

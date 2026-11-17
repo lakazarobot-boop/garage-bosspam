@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\Appointment;
+use App\Models\Attachment;
 use App\Models\BlockedPeriod;
 use App\Models\Client;
 use App\Models\Service;
+use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Support\Reglages;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -52,6 +56,10 @@ class AppServiceProvider extends ServiceProvider
             'user' => User::class,
             'service' => Service::class,
             'fermeture' => BlockedPeriod::class,
+            'vehicule' => Vehicle::class,
+            'rendez_vous' => Appointment::class,
+            'demande' => ServiceRequest::class,
+            'piece_jointe' => Attachment::class,
         ]);
     }
 

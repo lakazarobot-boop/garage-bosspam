@@ -19,14 +19,17 @@ const env = Object.fromEntries(readFileSync(join(racine, '.env'), 'utf8').split(
 const base = process.argv[2] || 'http://127.0.0.1:8020';
 
 const parcours = [
-    { compte: null, pages: ['/', '/demande', '/activer', '/connexion', '/mot-de-passe-oublie', '/confidentialite', '/garage/connexion', '/garage/mot-de-passe-oublie', '/page-qui-n-existe-pas'] },
+    { compte: null, pages: ['/', '/demande', '/demande/merci', '/activer', '/connexion', '/mot-de-passe-oublie', '/confidentialite', '/garage/connexion', '/garage/mot-de-passe-oublie', '/page-qui-n-existe-pas'] },
     { compte: { porte: 'garage', email: env.OWNER_EMAIL, motDePasse: env.OWNER_PASSWORD },
       pages: ['/garage', '/garage/clients', '/garage/clients/nouveau', 'FICHE_INVITE', 'FICHE_ACTIF', 'FICHE_IMPRIMABLE', '/garage/employes', '/garage/employes/nouveau', 'EMPLOYE_MODIFIER', '/garage/journal',
              '/garage/services', '/garage/services/nouveau', '/garage/services/changement-d-huile/modifier',
              '/garage/parametres', '/garage/parametres/garage', '/garage/parametres/heures', '/garage/fermetures',
-             '/garage/parametres/rendez-vous', '/garage/parametres/frais-et-taxes', '/garage/calendrier'] },
+             '/garage/parametres/rendez-vous', '/garage/parametres/frais-et-taxes', '/garage/calendrier',
+             '/garage/demandes', 'DEMANDE', 'FICHE_DEMO'] },
     { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients', '/garage/fermetures', '/garage/calendrier'] },
-    { compte: { porte: 'client', email: 'client.demo@garagebosspam.test', motDePasse: env.CLIENT_DEMO_PASSWORD }, pages: ['/mon-espace'] },
+    { compte: { porte: 'client', email: 'client.demo@garagebosspam.test', motDePasse: env.CLIENT_DEMO_PASSWORD },
+      pages: ['/mon-espace', '/mon-espace/profil', '/mon-espace/vehicules', '/mon-espace/vehicules/nouveau', 'VEHICULE_CLIENT', 'VEHICULE_MODIFIER',
+              '/mon-espace/rendez-vous', 'RDV_CLIENT', 'RESA_SERVICE', 'RESA_VEHICULE', 'RESA_ADRESSE', 'RESA_DATE', 'RESA_RECAP'] },
     { compte: null, pages: ['ACTIVATION_ETAPE_2'] },
 ];
 const ecrans = [{ nom: 'ordinateur', width: 1280, height: 900 }, { nom: 'téléphone', width: 375, height: 812 }];
@@ -37,6 +40,10 @@ let codeDemo = null;
 async function lienDe(page, liste, selecteur) {
     await page.goto(base + liste, { waitUntil: 'networkidle' });
     return page.evaluate((s) => document.querySelector(s)?.getAttribute('href')?.replace(location.origin, '') ?? null, selecteur);
+}
+async function soumettre(page, formulaire = 'main form') {
+    await Promise.all([page.waitForLoadState('networkidle'), page.click(formulaire + ' button[type=submit]')]);
+    return new URL(page.url()).pathname + new URL(page.url()).search;
 }
 async function resoudre(page, etiquette) {
     switch (etiquette) {
@@ -51,6 +58,17 @@ async function resoudre(page, etiquette) {
         }
         case 'EMPLOYE_MODIFIER': return lienDe(page, '/garage/employes', 'a[href*="/garage/employes/EMP-"]');
         case 'ACTIVATION_ETAPE_2': return codeDemo ? 'ACTIVATION' : null;
+        case 'DEMANDE': return lienDe(page, '/garage/demandes?statut=nouvelle', 'main ul a[href*="/garage/demandes/DEM-"]');
+        case 'FICHE_DEMO': return lienDe(page, '/garage/clients?q=client.demo', 'main ul a[href*="/garage/clients/CL-"]');
+        case 'VEHICULE_CLIENT': return lienDe(page, '/mon-espace/vehicules', 'main a[href*="/mon-espace/vehicules/VH-"]');
+        case 'VEHICULE_MODIFIER': { const v = await lienDe(page, '/mon-espace/vehicules', 'main a[href*="/mon-espace/vehicules/VH-"]'); return v ? v + '/modifier' : null; }
+        case 'RDV_CLIENT': return lienDe(page, '/mon-espace/rendez-vous', 'main a[href*="/mon-espace/rendez-vous/RDV-"]');
+        // Parcours de réservation : chaque étape se remplit depuis la page de la précédente (rien n'est réservé).
+        case 'RESA_SERVICE': await page.goto(base + '/mon-espace/rendez-vous/nouveau', { waitUntil: 'networkidle' }); return new URL(page.url()).pathname;
+        case 'RESA_VEHICULE': await page.check('input[name=service]:not([disabled])'); return soumettre(page);
+        case 'RESA_ADRESSE': await page.check('input[name=vehicule]'); return soumettre(page, 'form:has(input[name=vehicule])');
+        case 'RESA_DATE': return soumettre(page);
+        case 'RESA_RECAP': await page.check('input[name=debut]', { force: true }); return soumettre(page);
         default: return etiquette;
     }
 }

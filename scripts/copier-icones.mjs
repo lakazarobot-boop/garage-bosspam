@@ -23,6 +23,8 @@ const icones = [
     // Étape 2 : services, heures, fermetures, frais et taxes
     'calendar-x', 'circle-pause', 'circle-play', 'arrow-up', 'arrow-down', 'plus', 'trash-2', 'percent',
     'receipt', 'building-2', 'timer', 'hourglass', 'calculator', 'calendar-range', 'info',
+    // Étape 3 : espace client, réservation, demandes
+    'camera', 'navigation', 'message-square', 'archive', 'ban', 'chevron-left',
 ];
 
 mkdirSync(cible, { recursive: true });

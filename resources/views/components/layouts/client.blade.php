@@ -25,6 +25,24 @@
                 </form>
             </div>
         </div>
+        <nav aria-label="Mon espace" class="mx-auto max-w-5xl px-2 sm:px-4">
+            <ul class="grid grid-cols-4 sm:flex sm:gap-1">
+                @foreach ([
+                    ['client.espace', 'Mon espace', 'layout-dashboard', 'client.espace'],
+                    ['client.rendez-vous', 'Rendez-vous', 'calendar-check', 'client.rendez-vous*'],
+                    ['client.vehicules', 'Véhicules', 'car', 'client.vehicules*'],
+                    ['client.profil', 'Profil', 'user-round', 'client.profil*'],
+                ] as [$route, $libelle, $icone, $motif])
+                    @php($actif = request()->routeIs($motif) || ($route === 'client.rendez-vous' && request()->routeIs('client.reservation*')))
+                    <li>
+                        <a href="{{ route($route) }}" @if ($actif) aria-current="page" @endif
+                           class="flex min-h-14 flex-col items-center justify-center gap-0.5 border-b-4 px-1 text-sm font-semibold whitespace-nowrap sm:min-h-12 sm:flex-row sm:gap-2 sm:px-3 sm:text-base {{ $actif ? 'border-marque text-marque' : 'border-transparent text-texte-2 hover:text-marque' }}">
+                            <x-icone :nom="$icone" class="size-5" /> {{ $libelle }}
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </nav>
     </header>
 
     <main id="contenu" class="flex-1 px-4 py-8 sm:py-10">

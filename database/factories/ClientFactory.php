@@ -37,7 +37,7 @@ class ClientFactory extends Factory
             'activated_at' => now(),
             'privacy_consent_at' => now(),
         ])->afterMaking(function (Client $client) {
-            $client->password = Hash::make('password');
+            $client->password ??= Hash::make('password'); // un mot de passe passé à create() est gardé
         });
     }
 }

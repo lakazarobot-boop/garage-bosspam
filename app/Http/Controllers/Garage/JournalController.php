@@ -14,7 +14,7 @@ use Illuminate\View\View;
  */
 class JournalController extends Controller
 {
-    public const CATEGORIES = ['clients' => 'Clients', 'services' => 'Services', 'parametres' => 'Paramètres', 'equipe' => 'Équipe'];
+    public const CATEGORIES = ['clients' => 'Clients', 'demandes' => 'Demandes', 'services' => 'Services', 'parametres' => 'Paramètres', 'equipe' => 'Équipe'];
 
     public function index(Request $request): View
     {
