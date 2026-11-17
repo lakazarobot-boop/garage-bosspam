@@ -36,4 +36,40 @@ final class Format
 
         return '+'.(strlen($chiffres) === 10 ? '1'.$chiffres : $chiffres);
     }
+
+    /** 6000 → « 60,00 $ » ; 125000 → « 1 250,00 $ » (espaces insécables, cahier § 7). */
+    public static function montant(?int $cents): string
+    {
+        if ($cents === null) {
+            return '—';
+        }
+
+        return number_format($cents / 100, 2, ',', "\u{00A0}")."\u{00A0}$";
+    }
+
+    /** 45 → « 45 min » ; 60 → « 1 h » ; 90 → « 1 h 30 ». */
+    public static function duree(int $minutes): string
+    {
+        if ($minutes < 60) {
+            return $minutes.' min';
+        }
+
+        $reste = $minutes % 60;
+
+        return intdiv($minutes, 60).' h'.($reste ? ' '.str_pad((string) $reste, 2, '0', STR_PAD_LEFT) : '');
+    }
+
+    /** « 08:00 » → « 8 h » ; « 13:30:00 » → « 13 h 30 ». */
+    public static function heureCourte(string $heure): string
+    {
+        [$h, $m] = array_map('intval', explode(':', $heure) + [1 => 0]);
+
+        return $h.' h'.($m ? ' '.str_pad((string) $m, 2, '0', STR_PAD_LEFT) : '');
+    }
+
+    /** Millièmes de pour cent → « 9,975 % », « 5 % ». */
+    public static function taux(int $milliemes): string
+    {
+        return Taux::versSaisie($milliemes)."\u{00A0}%";
+    }
 }

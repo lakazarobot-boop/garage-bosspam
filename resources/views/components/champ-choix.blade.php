@@ -1,0 +1,25 @@
+{{-- Liste déroulante, mêmes règles que <x-champ> (libellé visible, erreur en texte + icône).
+     $options : [valeur => libellé]. --}}
+@props(['nom', 'libelle', 'options' => [], 'valeur' => null, 'aide' => null])
+@php($idChamp = 'champ-'.$nom)
+@php($choisi = (string) old($nom, $valeur))
+@php($decrit = collect([$aide && ! $errors->has($nom) ? $idChamp.'-aide' : null, $errors->has($nom) ? $idChamp.'-erreur' : null])->filter()->implode(' '))
+<div class="space-y-1.5">
+    <label for="{{ $idChamp }}" class="block font-semibold">{{ $libelle }}</label>
+    <select id="{{ $idChamp }}" name="{{ $nom }}"
+            @if ($errors->has($nom)) aria-invalid="true" @endif
+            @if ($decrit) aria-describedby="{{ $decrit }}" @endif
+            {{ $attributes->merge(['class' => 'block min-h-12 w-full rounded-xl border bg-carte px-4 text-texte '.($errors->has($nom) ? 'border-erreur' : 'border-bordure-champ')]) }}>
+        @foreach ($options as $cle => $texte)
+            <option value="{{ $cle }}" @selected($choisi === (string) $cle)>{{ $texte }}</option>
+        @endforeach
+    </select>
+    @if ($aide && ! $errors->has($nom))
+        <p id="{{ $idChamp }}-aide" class="text-sm text-texte-3">{{ $aide }}</p>
+    @endif
+    @error($nom)
+        <p id="{{ $idChamp }}-erreur" class="flex items-start gap-1.5 text-sm font-semibold text-erreur">
+            <x-icone nom="circle-alert" class="mt-0.5 size-4 shrink-0" /> {{ $message }}
+        </p>
+    @enderror
+</div>

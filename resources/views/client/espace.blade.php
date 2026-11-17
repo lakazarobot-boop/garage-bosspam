@@ -2,7 +2,7 @@
 <x-layouts.client titre="Tableau de bord">
     <div class="space-y-1">
         <h1 class="text-3xl font-extrabold">Bonjour {{ $client->first_name }}</h1>
-        <p class="text-texte-2">Bienvenue dans votre espace client {{ config('garage.nom') }}.</p>
+        <p class="text-texte-2">Bienvenue dans votre espace client {{ reglage('garage.nom') }}.</p>
     </div>
 
     <div class="grid gap-6 md:grid-cols-3">
@@ -31,6 +31,6 @@
             <div><dt class="text-sm font-semibold text-texte-3">Adresse d'intervention</dt>
                 <dd class="font-semibold">@if ($client->address_line){{ $client->address_line }}, {{ trim($client->city.' '.$client->postal_code) }}@else non renseignée @endif</dd></div>
         </dl>
-        <p class="text-texte-2">Une information à corriger ? Appelez le garage au <a href="tel:{{ config('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ config('garage.telephone') }}</a>. Vous pourrez bientôt la modifier vous-même.</p>
+        <p class="text-texte-2">Une information à corriger ? Appelez le garage au <a href="tel:{{ reglage('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ reglage('garage.telephone') }}</a>. Vous pourrez bientôt la modifier vous-même.</p>
     </section>
 </x-layouts.client>

@@ -49,7 +49,7 @@ class ActivationController extends Controller
             RateLimiter::hit($this->cleDeLimite($request), 15 * 60);
 
             throw ValidationException::withMessages([
-                'code' => 'Ce code ne fonctionne pas. Vérifiez-le (il ressemble à BP-7K2M-9QXA) ou appelez le garage au '.config('garage.telephone').'.',
+                'code' => 'Ce code ne fonctionne pas. Vérifiez-le (il ressemble à BP-7K2M-9QXA) ou appelez le garage au '.reglage('garage.telephone').'.',
             ]);
         }
 
@@ -158,7 +158,7 @@ class ActivationController extends Controller
         $minutes = (int) ceil(RateLimiter::availableIn($this->cleDeLimite($request)) / 60);
 
         throw ValidationException::withMessages([
-            $champ => "Trop d'essais. Réessayez dans {$minutes} minute".($minutes > 1 ? 's' : '').', ou appelez le garage au '.config('garage.telephone').'.',
+            $champ => "Trop d'essais. Réessayez dans {$minutes} minute".($minutes > 1 ? 's' : '').', ou appelez le garage au '.reglage('garage.telephone').'.',
         ]);
     }
 

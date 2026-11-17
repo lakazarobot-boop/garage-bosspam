@@ -3,6 +3,7 @@
 @php
     use App\Enums\Permission;
     use App\Models\Client;
+    use App\Models\Service;
     use App\Models\User;
     use App\Support\Format;
     $avecSujet ??= true;
@@ -33,13 +34,30 @@
                                 <strong>{{ $sujet->nomComplet() }}</strong>
                             @elseif ($sujet instanceof User)
                                 <strong>{{ $sujet->name }}</strong>
+                            @elseif ($sujet instanceof Service && auth('garage')->user()?->can('services'))
+                                <a href="{{ route('garage.services.edit', $sujet) }}" class="font-semibold text-marque underline underline-offset-4">{{ $sujet->name }}</a>
+                            @elseif ($sujet instanceof Service || ! empty($entree->details['nom']))
+                                <strong>{{ $sujet?->name ?? $entree->details['nom'] }}</strong>
+                            @elseif (! empty($entree->details['periode']))
+                                <strong>{{ $entree->details['periode'] }}</strong>
+                            @elseif (! empty($entree->details['section']))
+                                <strong>{{ $entree->details['section'] }}</strong>
                             @elseif ($entree->refSujet())
                                 <strong>{{ $entree->refSujet() }}</strong> <span class="text-texte-3">(supprimé)</span>
                             @endif
                         @endif
                     </p>
-                    @if (! empty($entree->details['champs']))
+                    @if (! empty($entree->details['valeurs']))
+                        <ul class="text-sm text-texte-2">
+                            @foreach ($entree->details['valeurs'] as $champ => $changement)
+                                <li>{{ ucfirst($champ) }} : {{ $changement }}</li>
+                            @endforeach
+                        </ul>
+                    @elseif (! empty($entree->details['champs']))
                         <p class="text-sm text-texte-2">Champs modifiés : {{ implode(', ', $entree->details['champs']) }}</p>
+                    @endif
+                    @if (! empty($entree->details['confirmation']))
+                        <p class="text-sm text-texte-2">Heures provisoires confirmées.</p>
                     @endif
                     @if (! empty($entree->details['droits_ajoutes']))
                         <p class="text-sm text-texte-2">Droits accordés : {{ implode(', ', array_map($libelleDroit, $entree->details['droits_ajoutes'])) }}</p>

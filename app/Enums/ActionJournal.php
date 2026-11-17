@@ -25,6 +25,16 @@ enum ActionJournal: string
     case EmployeARejoint = 'employe.a_rejoint';
     case PersonnelMotDePasseReinitialise = 'personnel.mot_de_passe_reinitialise';
 
+    case ServiceCree = 'service.cree';
+    case ServiceModifie = 'service.modifie';
+    case ServiceDesactive = 'service.desactive';
+    case ServiceReactive = 'service.reactive';
+
+    case ParametresModifies = 'parametres.modifies';
+    case HeuresModifiees = 'parametres.heures_modifiees';
+    case FermetureAjoutee = 'parametres.fermeture_ajoutee';
+    case FermetureSupprimee = 'parametres.fermeture_supprimee';
+
     /** Phrase au passé, sans l'auteur ni le sujet. */
     public function libelle(): string
     {
@@ -44,6 +54,14 @@ enum ActionJournal: string
             self::EmployeReactive => 'a réactivé l\'accès de l\'employé',
             self::EmployeARejoint => 'a accepté son invitation et choisi son mot de passe',
             self::PersonnelMotDePasseReinitialise => 'a changé son mot de passe par le lien « mot de passe oublié »',
+            self::ServiceCree => 'a créé le service',
+            self::ServiceModifie => 'a modifié le service',
+            self::ServiceDesactive => 'a désactivé le service',
+            self::ServiceReactive => 'a réactivé le service',
+            self::ParametresModifies => 'a modifié les paramètres',
+            self::HeuresModifiees => 'a modifié les heures d\'ouverture',
+            self::FermetureAjoutee => 'a bloqué une période',
+            self::FermetureSupprimee => 'a supprimé une période bloquée',
         };
     }
 
@@ -56,9 +74,21 @@ enum ActionJournal: string
         ], true);
     }
 
+    /** Catégorie du filtre du journal (JournalController::CATEGORIES). */
     public function categorie(): string
     {
-        return explode('.', $this->value)[0] === 'client' ? 'clients' : 'equipe';
+        return match (explode('.', $this->value)[0]) {
+            'client' => 'clients',
+            'service' => 'services',
+            'parametres' => 'parametres',
+            default => 'equipe',
+        };
+    }
+
+    /** @return list<self> */
+    public static function deLaCategorie(string $categorie): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $action) => $action->categorie() === $categorie));
     }
 
     public function icone(): string
@@ -70,6 +100,11 @@ enum ActionJournal: string
             self::ClientDesactive, self::EmployeDesactive => 'user-x',
             self::ClientReactive, self::EmployeReactive, self::EmployeARejoint => 'user-check',
             self::ClientMotDePasseReinitialise, self::PersonnelMotDePasseReinitialise => 'lock',
+            self::ServiceCree, self::ServiceModifie, self::ServiceReactive => 'wrench',
+            self::ServiceDesactive => 'circle-pause',
+            self::ParametresModifies => 'settings',
+            self::HeuresModifiees => 'clock',
+            self::FermetureAjoutee, self::FermetureSupprimee => 'calendar-x',
             default => 'pencil',
         };
     }

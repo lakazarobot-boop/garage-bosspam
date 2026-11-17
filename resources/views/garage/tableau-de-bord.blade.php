@@ -22,6 +22,23 @@
         @endforeach
     </div>
 
+    @if ($aRegler !== [])
+        <section class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-labelledby="titre-a-regler">
+            <div class="flex items-center gap-3">
+                <span class="flex size-11 items-center justify-center rounded-xl bg-attente-fond text-attente"><x-icone nom="settings" /></span>
+                <h2 id="titre-a-regler" class="text-lg font-bold">Avant d'ouvrir les réservations</h2>
+            </div>
+            <ul class="space-y-3">
+                @foreach ($aRegler as $point)
+                    <li class="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-section px-4 py-3">
+                        <span class="flex items-start gap-2"><x-icone :nom="$point['icone']" class="mt-0.5 shrink-0 text-attente" /> {{ $point['texte'] }}</span>
+                        <a href="{{ route($point['route']) }}" class="inline-flex min-h-11 items-center gap-1 font-semibold text-marque underline underline-offset-4">{{ $point['lien'] }} <x-icone nom="chevron-right" class="size-4" /></a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($codes !== null)
         <section class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-labelledby="titre-codes">
             <div class="flex flex-wrap items-center justify-between gap-3">

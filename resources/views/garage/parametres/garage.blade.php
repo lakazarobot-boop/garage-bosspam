@@ -1,0 +1,40 @@
+@php($r = $reglages)
+<x-layouts.garage titre="Le garage — Paramètres">
+    <div class="space-y-1">
+        <h1 class="text-3xl font-extrabold">Le garage</h1>
+        <p class="text-texte-2">Ces coordonnées s'affichent sur le site et au bas de chaque courriel.</p>
+    </div>
+    @include('garage.parametres._onglets')
+
+    <form method="POST" action="{{ route('garage.parametres.garage.update') }}" class="space-y-8" novalidate>
+        @csrf
+        @method('PUT')
+        <fieldset class="space-y-5 rounded-2xl border border-separateur bg-carte p-6 shadow-douce">
+            <legend class="sr-only">Coordonnées</legend>
+            <h2 class="flex items-center gap-2 text-lg font-bold"><x-icone nom="building-2" class="text-marque" /> Coordonnées</h2>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-champ nom="nom" libelle="Nom affiché" :valeur="$r['garage.nom']" maxlength="60" required />
+                <x-champ nom="nom_legal" libelle="Nom légal de l'entreprise" :valeur="$r['garage.nom_legal']" maxlength="80" required />
+                <x-champ nom="telephone" libelle="Téléphone" type="tel" :valeur="$r['garage.telephone']" autocomplete="off" required />
+                <x-champ nom="courriel" libelle="Courriel" type="email" :valeur="$r['garage.courriel']" autocomplete="off" required />
+            </div>
+            <x-champ nom="zone" libelle="Zone desservie" :valeur="$r['garage.zone']" maxlength="60" required aide="Par exemple : Grand Montréal." />
+        </fieldset>
+
+        <fieldset class="space-y-5 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-describedby="aide-responsable">
+            <legend class="sr-only">Protection des renseignements personnels</legend>
+            <h2 class="flex items-center gap-2 text-lg font-bold"><x-icone nom="shield-check" class="text-marque" /> Protection des renseignements personnels</h2>
+            <p id="aide-responsable" class="text-texte-2">
+                La Loi 25 demande un responsable désigné, nommé dans la politique de confidentialité.
+                Laissé vide, c'est le propriétaire{{ $responsableParDefaut ? ' : '.$responsableParDefaut : '' }}.
+            </p>
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-champ nom="responsable_nom" libelle="Nom du responsable" :valeur="$r['confidentialite.responsable_nom']" maxlength="80" facultatif autocomplete="off" />
+                <x-champ nom="responsable_courriel" libelle="Courriel pour les demandes" type="email" :valeur="$r['confidentialite.responsable_courriel']" facultatif autocomplete="off"
+                         aide="Laissé vide : le courriel du garage." />
+            </div>
+        </fieldset>
+
+        <x-bouton type="submit"><x-icone nom="check" /> Enregistrer</x-bouton>
+    </form>
+</x-layouts.garage>

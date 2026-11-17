@@ -16,7 +16,7 @@
 
         <div class="space-y-2 border-t border-separateur pt-5 text-center">
             <p class="text-texte-2">Votre compte est déjà activé ? <a href="{{ route('client.connexion') }}" class="font-semibold text-marque underline underline-offset-4">Connectez-vous</a></p>
-            <p class="text-texte-2">Pas de code ? Appelez-nous au <a href="tel:{{ config('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ config('garage.telephone') }}</a></p>
+            <p class="text-texte-2">Pas de code ? Appelez-nous au <a href="tel:{{ reglage('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ reglage('garage.telephone') }}</a></p>
         </div>
     </x-carte-formulaire>
 </x-layouts.public>

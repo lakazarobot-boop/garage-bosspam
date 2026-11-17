@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Requests\Garage;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/** Règles des rendez-vous (cahier M10) : 48 h (D8), préavis, horizon de 60 jours, pas de 30 min. */
+class ParametresReglesRequest extends FormRequest
+{
+    public const LIBELLES = [
+        'rdv.delai_modification_heures' => 'délai de modification par le client',
+        'rdv.preavis_minimal_heures' => 'préavis minimal',
+        'rdv.horizon_jours' => 'horizon de réservation',
+        'rdv.pas_minutes' => 'pas des créneaux',
+    ];
+
+    public const PAS = [15, 30, 60];
+
+    public function authorize(): bool
+    {
+        return $this->user('garage')?->can('parametres') ?? false;
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        return [
+            'delai_modification_heures' => ['required', 'integer', 'between:0,168'],
+            'preavis_minimal_heures' => ['required', 'integer', 'between:0,168'],
+            'horizon_jours' => ['required', 'integer', 'between:7,365'],
+            'pas_minutes' => ['required', 'integer', Rule::in(self::PAS)],
+        ];
+    }
+
+    /** @return array<string, int> */
+    public function reglages(): array
+    {
+        $v = $this->validated();
+
+        return [
+            'rdv.delai_modification_heures' => (int) $v['delai_modification_heures'],
+            'rdv.preavis_minimal_heures' => (int) $v['preavis_minimal_heures'],
+            'rdv.horizon_jours' => (int) $v['horizon_jours'],
+            'rdv.pas_minutes' => (int) $v['pas_minutes'],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'delai_modification_heures' => 'délai de modification',
+            'preavis_minimal_heures' => 'préavis minimal',
+            'horizon_jours' => 'horizon de réservation',
+            'pas_minutes' => 'pas des créneaux',
+        ];
+    }
+}

@@ -17,7 +17,7 @@
                 <label class="flex items-start gap-3 rounded-xl border {{ $errors->has('consentement') ? 'border-erreur' : 'border-separateur' }} p-4">
                     <input type="checkbox" name="consentement" value="1" class="mt-1 size-5 shrink-0 accent-marque" @checked(old('consentement'))
                            @if ($errors->has('consentement')) aria-invalid="true" aria-describedby="erreur-consentement" @endif required>
-                    <span>J'accepte que {{ config('garage.nom') }} utilise mes renseignements pour gérer mes véhicules et mes rendez-vous, comme le décrit la
+                    <span>J'accepte que {{ reglage('garage.nom') }} utilise mes renseignements pour gérer mes véhicules et mes rendez-vous, comme le décrit la
                         <a href="{{ route('confidentialite') }}" target="_blank" rel="noopener" class="font-semibold text-marque underline underline-offset-4">politique de confidentialité</a>.</span>
                 </label>
                 @error('consentement')
@@ -28,6 +28,6 @@
             <x-bouton type="submit" class="w-full"><x-icone nom="circle-check" /> Activer mon compte</x-bouton>
         </form>
 
-        <p class="text-center text-sm text-texte-3">Ce courriel n'est plus le bon ? Appelez le garage au {{ config('garage.telephone') }} pour le faire corriger.</p>
+        <p class="text-center text-sm text-texte-3">Ce courriel n'est plus le bon ? Appelez le garage au {{ reglage('garage.telephone') }} pour le faire corriger.</p>
     </x-carte-formulaire>
 </x-layouts.public>

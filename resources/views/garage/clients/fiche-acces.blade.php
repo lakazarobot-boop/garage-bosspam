@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Accès à votre espace client — {{ config('garage.nom') }}</title>
+    <title>Accès à votre espace client — {{ reglage('garage.nom') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         @page { margin: 18mm; }
@@ -23,8 +23,8 @@
         <header class="flex items-center justify-between gap-4 border-b-2 border-texte pb-5">
             <x-logo taille="h-14" />
             <p class="text-right leading-tight">
-                <span class="block font-bold">{{ config('garage.nom') }}</span>
-                <span class="block">{{ config('garage.telephone') }}</span>
+                <span class="block font-bold">{{ reglage('garage.nom') }}</span>
+                <span class="block">{{ reglage('garage.telephone') }}</span>
             </p>
         </header>
 
@@ -48,7 +48,7 @@
                 <span>Choisissez votre mot de passe. Vous pourrez ensuite suivre vos véhicules et prendre vos rendez-vous.</span></li>
         </ol>
 
-        <p class="border-t border-separateur pt-5">Une question ? Appelez-nous au <strong>{{ config('garage.telephone') }}</strong>.</p>
+        <p class="border-t border-separateur pt-5">Une question ? Appelez-nous au <strong>{{ reglage('garage.telephone') }}</strong>.</p>
     </main>
 </body>
 </html>

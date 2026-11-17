@@ -5,8 +5,8 @@
             <p>{{ $texte }}</p>
         </x-en-construction>
         <div class="flex flex-col gap-3 sm:flex-row">
-            <x-bouton href="tel:{{ config('garage.telephone_lien') }}">
-                <x-icone nom="phone" /> Appeler le {{ config('garage.telephone') }}
+            <x-bouton href="tel:{{ reglage('garage.telephone_lien') }}">
+                <x-icone nom="phone" /> Appeler le {{ reglage('garage.telephone') }}
             </x-bouton>
             <x-bouton variante="secondaire" href="{{ route('accueil') }}">Retour à l'accueil</x-bouton>
         </div>

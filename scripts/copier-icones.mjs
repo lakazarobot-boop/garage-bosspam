@@ -20,6 +20,9 @@ const icones = [
     // Étape 1 : clients, codes, employés, journal
     'user-plus', 'user-x', 'user-check', 'user-round', 'pencil', 'send', 'copy', 'printer', 'refresh-cw',
     'arrow-left', 'search', 'check',
+    // Étape 2 : services, heures, fermetures, frais et taxes
+    'calendar-x', 'circle-pause', 'circle-play', 'arrow-up', 'arrow-down', 'plus', 'trash-2', 'percent',
+    'receipt', 'building-2', 'timer', 'hourglass', 'calculator', 'calendar-range', 'info',
 ];
 
 mkdirSync(cible, { recursive: true });

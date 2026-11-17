@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Enums\Permission;
+use App\Models\BlockedPeriod;
 use App\Models\Client;
+use App\Models\Service;
 use App\Models\User;
+use App\Support\Reglages;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -19,7 +22,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Réglages du garage : relus une fois par requête (et entre deux tâches de file d'attente).
+        $this->app->scoped(Reglages::class);
     }
 
     public function boot(): void
@@ -46,12 +50,14 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'client' => Client::class,
             'user' => User::class,
+            'service' => Service::class,
+            'fermeture' => BlockedPeriod::class,
         ]);
     }
 
     /**
-     * Une capacité `Gate` par droit cochable (modélisation § 5), plus deux capacités
-     * réservées au propriétaire. Toute autre personne (client, visiteur) est refusée.
+     * Une capacité `Gate` par droit cochable (modélisation § 5), « fermetures » (Paramètres OU Calendrier),
+     * plus deux capacités réservées au propriétaire. Toute autre personne (client, visiteur) est refusée.
      */
     private function definirLesDroits(): void
     {
@@ -65,6 +71,10 @@ class AppServiceProvider extends ServiceProvider
         $proprietaireSeulement = fn ($utilisateur) => $utilisateur instanceof User
             && $utilisateur->is_active
             && $utilisateur->estProprietaire();
+
+        // Bloquer une période : depuis les paramètres (M10) ou depuis le calendrier (modélisation § 5).
+        Gate::define('fermetures', fn ($utilisateur) => $utilisateur instanceof User
+            && ($utilisateur->aLeDroit(Permission::Parametres) || $utilisateur->aLeDroit(Permission::Calendrier)));
 
         Gate::define('employes', $proprietaireSeulement);
         Gate::define('journal', $proprietaireSeulement);

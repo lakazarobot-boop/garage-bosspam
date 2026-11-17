@@ -21,8 +21,11 @@ const base = process.argv[2] || 'http://127.0.0.1:8020';
 const parcours = [
     { compte: null, pages: ['/', '/demande', '/activer', '/connexion', '/mot-de-passe-oublie', '/confidentialite', '/garage/connexion', '/garage/mot-de-passe-oublie', '/page-qui-n-existe-pas'] },
     { compte: { porte: 'garage', email: env.OWNER_EMAIL, motDePasse: env.OWNER_PASSWORD },
-      pages: ['/garage', '/garage/clients', '/garage/clients/nouveau', 'FICHE_INVITE', 'FICHE_ACTIF', 'FICHE_IMPRIMABLE', '/garage/employes', '/garage/employes/nouveau', 'EMPLOYE_MODIFIER', '/garage/journal', '/garage/parametres'] },
-    { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients'] },
+      pages: ['/garage', '/garage/clients', '/garage/clients/nouveau', 'FICHE_INVITE', 'FICHE_ACTIF', 'FICHE_IMPRIMABLE', '/garage/employes', '/garage/employes/nouveau', 'EMPLOYE_MODIFIER', '/garage/journal',
+             '/garage/services', '/garage/services/nouveau', '/garage/services/changement-d-huile/modifier',
+             '/garage/parametres', '/garage/parametres/garage', '/garage/parametres/heures', '/garage/fermetures',
+             '/garage/parametres/rendez-vous', '/garage/parametres/frais-et-taxes', '/garage/calendrier'] },
+    { compte: { porte: 'garage', email: 'employe@garagebosspam.test', motDePasse: env.EMPLOYE_DEMO_PASSWORD }, pages: ['/garage', '/garage/clients', '/garage/fermetures', '/garage/calendrier'] },
     { compte: { porte: 'client', email: 'client.demo@garagebosspam.test', motDePasse: env.CLIENT_DEMO_PASSWORD }, pages: ['/mon-espace'] },
     { compte: null, pages: ['ACTIVATION_ETAPE_2'] },
 ];

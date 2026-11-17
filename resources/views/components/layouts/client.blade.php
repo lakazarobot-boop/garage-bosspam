@@ -6,7 +6,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>{{ $titre ? $titre.' — ' : '' }}Mon espace — {{ config('garage.nom') }}</title>
+    <title>{{ $titre ? $titre.' — ' : '' }}Mon espace — {{ reglage('garage.nom') }}</title>
     <link rel="icon" href="{{ asset('favicon.ico') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -36,7 +36,7 @@
 
     <footer class="border-t border-separateur bg-carte">
         <div class="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-texte-2 sm:flex-row sm:items-center sm:justify-between">
-            <p>{{ config('garage.nom') }} · <a href="tel:{{ config('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ config('garage.telephone') }}</a></p>
+            <p>{{ reglage('garage.nom') }} · <a href="tel:{{ reglage('garage.telephone_lien') }}" class="font-semibold text-marque underline underline-offset-4">{{ reglage('garage.telephone') }}</a></p>
             <p class="flex gap-4">
                 <a href="{{ route('accueil') }}" class="font-semibold text-marque underline underline-offset-4">Accueil du site</a>
                 <a href="{{ route('confidentialite') }}" class="font-semibold text-marque underline underline-offset-4">Confidentialité</a>

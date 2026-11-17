@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ $titre }} — {{ config('garage.nom') }}</title>
+    <title>{{ $titre }} — {{ reglage('garage.nom') }}</title>
     @vite(['resources/css/app.css'])
 </head>
 <body class="flex min-h-screen items-center justify-center bg-fond px-4 py-12">
@@ -16,7 +16,7 @@
         <p class="text-lg text-texte-2">{{ $texte }}</p>
         <div class="flex flex-col justify-center gap-3 sm:flex-row">
             <x-bouton href="{{ url('/') }}">Retour à l'accueil</x-bouton>
-            <x-bouton variante="secondaire" href="tel:{{ config('garage.telephone_lien') }}"><x-icone nom="phone" /> {{ config('garage.telephone') }}</x-bouton>
+            <x-bouton variante="secondaire" href="tel:{{ reglage('garage.telephone_lien') }}"><x-icone nom="phone" /> {{ reglage('garage.telephone') }}</x-bouton>
         </div>
     </main>
 </body>

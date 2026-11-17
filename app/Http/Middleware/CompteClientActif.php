@@ -23,7 +23,7 @@ class CompteClientActif
             Porte::deconnecter($request, 'client');
 
             return redirect()->route('client.connexion')
-                ->with('erreur', 'Votre accès à l\'espace client est suspendu. Appelez le garage au '.config('garage.telephone').'.');
+                ->with('erreur', 'Votre accès à l\'espace client est suspendu. Appelez le garage au '.reglage('garage.telephone').'.');
         }
 
         return $next($request);

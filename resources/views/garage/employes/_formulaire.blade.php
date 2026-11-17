@@ -18,7 +18,8 @@
     </fieldset>
 
     <fieldset class="space-y-4 rounded-2xl border border-separateur bg-carte p-6 shadow-douce" aria-describedby="aide-droits">
-        <legend class="flex items-center gap-2 text-lg font-bold"><x-icone nom="badge-check" class="text-marque" /> Ses droits</legend>
+        <legend class="sr-only">Ses droits</legend>
+        <h2 class="flex items-center gap-2 text-lg font-bold"><x-icone nom="badge-check" class="text-marque" /> Ses droits</h2>
         <p id="aide-droits" class="text-texte-2">Cochez ce qu'il peut faire. Ce qui n'est pas coché lui est fermé, même s'il tape l'adresse de la page.</p>
         @error('droits.*')
             <p class="flex items-start gap-1.5 text-sm font-semibold text-erreur"><x-icone nom="circle-alert" class="mt-0.5 size-4" /> {{ $message }}</p>

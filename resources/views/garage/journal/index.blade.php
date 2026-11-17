@@ -1,7 +1,7 @@
 <x-layouts.garage titre="Journal d'activité">
     <div class="space-y-1">
         <h1 class="text-3xl font-extrabold">Journal d'activité</h1>
-        <p class="text-texte-2">Qui a fait quoi, et quand. Gardé 12 mois, puis effacé. Le journal note les champs modifiés, jamais leur contenu.</p>
+        <p class="text-texte-2">Qui a fait quoi, et quand. Gardé 12 mois, puis effacé. Pour les clients et l'équipe, il note les champs modifiés, jamais leur contenu ; pour les services et les réglages, il garde aussi les valeurs (prix, durées, heures).</p>
     </div>
 
     <form method="GET" action="{{ route('garage.journal') }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

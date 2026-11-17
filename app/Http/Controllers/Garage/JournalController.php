@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Garage;
 
+use App\Enums\ActionJournal;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
@@ -13,7 +14,7 @@ use Illuminate\View\View;
  */
 class JournalController extends Controller
 {
-    public const CATEGORIES = ['clients' => 'Clients', 'equipe' => 'Équipe'];
+    public const CATEGORIES = ['clients' => 'Clients', 'services' => 'Services', 'parametres' => 'Paramètres', 'equipe' => 'Équipe'];
 
     public function index(Request $request): View
     {
@@ -23,8 +24,10 @@ class JournalController extends Controller
 
         $entrees = ActivityLog::query()
             ->with(['auteur', 'sujet'])
-            ->when($categorie === 'clients', fn ($q) => $q->where('action', 'like', 'client.%'))
-            ->when($categorie === 'equipe', fn ($q) => $q->where('action', 'not like', 'client.%'))
+            ->when($categorie, fn ($q) => $q->whereIn('action', array_map(
+                fn (ActionJournal $action) => $action->value,
+                ActionJournal::deLaCategorie($categorie),
+            )))
             ->when($personne, fn ($q) => $q->where('user_id', $personne->id))
             ->latest('created_at')->latest('id')
             ->paginate(30)

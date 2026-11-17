@@ -23,7 +23,7 @@ class InvitationEmploye extends Notification
         $jours = (int) (config('auth.passwords.invitations.expire') / 60 / 24);
 
         return Gabarit::message('Votre accès au tableau de bord', 'Bonjour '.$employe->prenom().',')
-            ->line($this->invitant.' vous invite à rejoindre le tableau de bord de '.config('garage.nom').' : clients, rendez-vous et calendrier, selon les droits qu\'il vous a donnés.')
+            ->line($this->invitant.' vous invite à rejoindre le tableau de bord de '.reglage('garage.nom').' : clients, rendez-vous et calendrier, selon les droits qu\'il vous a donnés.')
             ->action('Choisir mon mot de passe', route('garage.invitation', $this->jeton))
             ->line('Ce lien est valide '.$jours.' jours et ne sert qu\'une fois. Passé ce délai, demandez une nouvelle invitation.');
     }

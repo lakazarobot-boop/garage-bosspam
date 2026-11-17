@@ -2,8 +2,8 @@
 
 /*
 | Coordonnées publiques du garage (celles de garagebosspam.ca).
-| Source unique jusqu'à l'étape 2, où elles passeront dans la table `settings`
-| et deviendront modifiables par le garage.
+| Depuis l'étape 2, ce sont seulement les valeurs PAR DÉFAUT : le garage les change dans
+| Paramètres > Le garage (table `settings`). Partout ailleurs, lire reglage('garage.telephone').
 */
 
 return [
