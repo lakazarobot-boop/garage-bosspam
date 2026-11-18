@@ -12,8 +12,9 @@ final class Gabarit
 {
     public static function message(string $sujet, string $salutation): MailMessage
     {
+        // En démo, le sujet le dit : ces courriels arrivent tous dans une seule boîte (config garage.demo.courriels_vers).
         $message = (new MailMessage)
-            ->subject($sujet.' — '.reglage('garage.nom'));
+            ->subject((app()->environment('demo') ? '[Démo] ' : '').$sujet.' — '.reglage('garage.nom'));
 
         // Les réponses vont à la boîte du garage (réglage), même si l'expéditeur technique est une autre adresse.
         if (filter_var(reglage('garage.courriel'), FILTER_VALIDATE_EMAIL)) {

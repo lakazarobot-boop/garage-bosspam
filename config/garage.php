@@ -25,4 +25,16 @@ return [
     */
     'politique_version' => env('POLITIQUE_VERSION', 'v1-2026-11-17'),
     'politique_date' => '2026-11-17',
+
+    /*
+    | Démo sur test.afskills.com (étape 7a). Vides en local et en production.
+    | - utilisateur / mot_de_passe : porte commune du site (App\Http\Middleware\ProtectionDemo) ;
+    | - courriels_vers : TOUS les courriels partent à cette seule adresse (les comptes de démo ont des adresses
+    |   fictives) ; jamais pris en compte en production.
+    */
+    'demo' => [
+        'utilisateur' => env('DEMO_ACCES_UTILISATEUR', 'demo'),
+        'mot_de_passe' => env('DEMO_ACCES_MOT_DE_PASSE'),
+        'courriels_vers' => env('DEMO_COURRIELS_VERS'),
+    ],
 ];

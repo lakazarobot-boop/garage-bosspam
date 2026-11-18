@@ -1,0 +1,12 @@
+# Jamais envoyé ni effacé sur le serveur par deploy/deployer.sh (rsync --delete protège ce qui est exclu).
+/.env
+/.env.*
+/.git/
+/.github/
+/node_modules/
+/tests/
+/storage/
+/bootstrap/cache/*.php
+/public/hot
+/public/storage
+/deploy/

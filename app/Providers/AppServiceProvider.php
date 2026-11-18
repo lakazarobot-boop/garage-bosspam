@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -39,6 +40,12 @@ class AppServiceProvider extends ServiceProvider
         if (! $this->app->isLocal()) {
             URL::forceRootUrl(config('app.url'));
             URL::forceScheme((string) parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https');
+        }
+
+        // Démo : tous les courriels vont à une seule boîte (les comptes de démo ont des adresses fictives). Jamais en
+        // production, même si la variable y était réglée par erreur.
+        if (filled(config('garage.demo.courriels_vers')) && ! $this->app->isProduction()) {
+            Mail::alwaysTo((string) config('garage.demo.courriels_vers'));
         }
 
         // Alias courts dans les colonnes polymorphes (journal, avis) : jamais un nom de classe en base.

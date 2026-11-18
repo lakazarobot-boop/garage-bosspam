@@ -1,0 +1,63 @@
+# Déployer la démo (test.afskills.com) depuis GitHub : JAMAIS automatique, seulement par le bouton « Run workflow »
+# (onglet Actions), sur main. Même script qu'en local (deploy/deployer.sh).
+#
+# Secrets à créer dans le dépôt (Settings → Secrets and variables → Actions), aucun dans le code :
+#   DEMO_SSH_HOTE, DEMO_SSH_PORT, DEMO_SSH_UTILISATEUR, DEMO_CHEMIN_APP, DEMO_PHP_BIN,
+#   DEMO_SSH_CLE (clé privée de déploiement), DEMO_SSH_KNOWN_HOSTS (ligne « known_hosts » vérifiée du serveur).
+# À n'activer que si l'hébergeur accepte les connexions SSH venant de GitHub (sinon : déployer depuis le poste).
+name: Déployer la démo
+
+on:
+  workflow_dispatch:
+    inputs:
+      semer:
+        description: "Premier déploiement : créer aussi les comptes et données de démo"
+        type: boolean
+        default: false
+
+concurrency: deploiement-demo
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: demo
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, bcmath, gd, fileinfo, sodium
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Clé SSH et réglages
+        env:
+          HOTE: ${{ secrets.DEMO_SSH_HOTE }}
+          PORT: ${{ secrets.DEMO_SSH_PORT }}
+          UTILISATEUR: ${{ secrets.DEMO_SSH_UTILISATEUR }}
+          CHEMIN: ${{ secrets.DEMO_CHEMIN_APP }}
+          PHP_DISTANT: ${{ secrets.DEMO_PHP_BIN }}
+          CLE: ${{ secrets.DEMO_SSH_CLE }}
+          CONNUS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh ~/.config/lakazalor
+          printf '%s\n' "$CLE" > ~/.ssh/garage_demo_whc && chmod 600 ~/.ssh/garage_demo_whc
+          printf '%s\n' "$CONNUS" >> ~/.ssh/known_hosts
+          {
+            printf 'SSH_HOTE=%q\nSSH_PORT=%q\nSSH_UTILISATEUR=%q\n' "$HOTE" "$PORT" "$UTILISATEUR"
+            printf 'CHEMIN_APP=%q\nPHP_BIN=%q\nSSH_CLE=%q\n' "$CHEMIN" "$PHP_DISTANT" "$HOME/.ssh/garage_demo_whc"
+          } > ~/.config/lakazalor/garage-demo.env
+
+      - name: Déployer
+        run: bash deploy/deployer.sh ${{ inputs.semer && '--semer' || '' }}
