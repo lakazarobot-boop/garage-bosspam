@@ -1,8 +1,8 @@
 <?php
 
+use App\Http\Middleware\AccesPrive;
 use App\Http\Middleware\CompteClientActif;
 use App\Http\Middleware\CompteGarageActif;
-use App\Http\Middleware\ProtectionDemo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,8 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // sinon un en-tête Host forgé fabriquerait des liens vers le site d'un attaquant (revue Pat, 2026-11-16).
         $middleware->trustHosts();
 
-        // Démo (test.afskills.com) : mot de passe commun et « noindex » sur tout le site, si DEMO_ACCES_MOT_DE_PASSE est réglé.
-        $middleware->prepend(ProtectionDemo::class);
+        // Site privé pendant les essais : identifiant et mot de passe communs, « noindex », si ACCES_PRIVE_MOT_DE_PASSE est réglé.
+        $middleware->prepend(AccesPrive::class);
 
         $middleware->alias([
             'garage.actif' => CompteGarageActif::class,

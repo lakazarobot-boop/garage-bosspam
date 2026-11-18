@@ -10,8 +10,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(ProprietaireSeeder::class);
 
-        // Jamais en production : comptes et données fictifs pour le local et la démo.
-        if (app()->environment(['local', 'demo'])) {
+        // Comptes et données fictifs : sur le poste seulement. Sur un serveur (test.afskills.com comme le domaine du
+        // client), seul le propriétaire est créé ; le reste se fait par l'application.
+        if (app()->environment('local')) {
             $this->call([EmployeDemoSeeder::class, ClientsDemoSeeder::class, ReservationsDemoSeeder::class]);
         }
     }

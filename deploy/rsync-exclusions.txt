@@ -10,3 +10,9 @@
 /public/hot
 /public/storage
 /deploy/
+# Fichiers de l'hébergeur (cPanel) dans le dossier du site : jamais touchés.
+/cgi-bin/
+/.well-known/
+/.user.ini
+/php.ini
+/error_log

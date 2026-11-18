@@ -1,0 +1,19 @@
+# Quand la racine du site pointe sur CE dossier (hébergement où on ne peut pas la changer, ex. le dossier
+# « test.afskills.com » de cPanel, ou « public_html »), tout est servi depuis public/ : le code, le .env et
+# storage/ ne sont jamais accessibles. Sans effet quand la racine pointe déjà sur public/.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Validation des certificats HTTPS (Let's Encrypt, cPanel) : laissée telle quelle.
+    RewriteRule ^\.well-known/ - [L]
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+# Aucun fichier caché (.env, .htaccess…) n'est jamais servi, où qu'il soit ; la validation des certificats passe
+# (ses fichiers sont DANS le dossier .well-known, leurs noms ne commencent pas par un point).
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

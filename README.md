@@ -17,9 +17,10 @@ php artisan test                                   # base garage_bosspam_test
 node tests/a11y/contrastes.mjs                     # accessibilité (axe-core), serveur sur le port 8020
 ```
 
-## Démo et mises à jour
+## Mise en ligne et mises à jour
 
-Voir **`deploy/LISEZMOI.md`** : mise en ligne sur `test.afskills.com`, base de données, flux de travail GitHub
-(une branche et une demande de fusion par modification, tests automatiques, déploiement au bouton) et retour arrière.
+Voir **`deploy/LISEZMOI.md`** : mise en ligne sur `test.afskills.com` (configuré comme le site final), flux de travail
+GitHub (une branche et une demande de fusion par modification, tests automatiques, déploiement au bouton), retour
+arrière, et transfert sur le domaine du client.
 
 Aucun secret dans ce dépôt : les `.env` restent sur chaque machine.

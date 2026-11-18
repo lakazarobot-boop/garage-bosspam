@@ -1,0 +1,65 @@
+# Déployer sur le serveur depuis GitHub : JAMAIS automatique, seulement par le bouton « Run workflow » (onglet
+# Actions), sur main. Même script qu'en local (deploy/deployer.sh). Le jour du go du client : changer les secrets.
+#
+# Secrets à créer dans le dépôt (Settings → Secrets and variables → Actions), aucun dans le code :
+#   SSH_HOTE, SSH_PORT, SSH_UTILISATEUR, CHEMIN_APP, PHP_BIN, URL_SITE,
+#   SSH_CLE (clé privée de déploiement), SSH_KNOWN_HOSTS (ligne « known_hosts » vérifiée du serveur).
+# À n'utiliser que si l'hébergeur accepte les connexions SSH venant de GitHub (sinon : déployer depuis le poste).
+name: Déployer
+
+on:
+  workflow_dispatch:
+    inputs:
+      premier:
+        description: "Premier déploiement : créer aussi le compte du propriétaire"
+        type: boolean
+        default: false
+
+concurrency: deploiement
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: serveur
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, bcmath, gd, fileinfo, sodium
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Clé SSH et réglages
+        env:
+          HOTE: ${{ secrets.SSH_HOTE }}
+          PORT: ${{ secrets.SSH_PORT }}
+          UTILISATEUR: ${{ secrets.SSH_UTILISATEUR }}
+          CHEMIN: ${{ secrets.CHEMIN_APP }}
+          PHP_DISTANT: ${{ secrets.PHP_BIN }}
+          URL: ${{ secrets.URL_SITE }}
+          CLE: ${{ secrets.SSH_CLE }}
+          CONNUS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh ~/.config/lakazalor
+          printf '%s\n' "$CLE" > ~/.ssh/garage_bosspam_deploiement && chmod 600 ~/.ssh/garage_bosspam_deploiement
+          printf '%s\n' "$CONNUS" >> ~/.ssh/known_hosts
+          {
+            printf 'SSH_HOTE=%q\nSSH_PORT=%q\nSSH_UTILISATEUR=%q\n' "$HOTE" "$PORT" "$UTILISATEUR"
+            printf 'CHEMIN_APP=%q\nPHP_BIN=%q\nURL_SITE=%q\n' "$CHEMIN" "$PHP_DISTANT" "$URL"
+            printf 'SSH_CLE=%q\n' "$HOME/.ssh/garage_bosspam_deploiement"
+          } > ~/.config/lakazalor/garage-bosspam-serveur.env
+
+      - name: Déployer
+        run: bash deploy/deployer.sh ${{ inputs.premier && '--premier' || '' }}

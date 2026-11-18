@@ -1,9 +1,9 @@
-# Démo sur test.afskills.com — mise en ligne et mises à jour
+# Mise en ligne, mises à jour et transfert
 
-Étape 7a du cahier des charges (D24) : une **démo** de l'application, avec des **données fictives seulement**,
-derrière un **mot de passe commun**, jamais indexée. Hébergement : **WHC** (Web Hosting Canada), le même compte
-cPanel qu'afskills.com (serveur `victoriaweb.whc.ca`, centre de données au Québec). Le sous-domaine
-`test.afskills.com` existe déjà, avec son certificat HTTPS (Let's Encrypt).
+Le site d'essai est **test.afskills.com**, chez **WHC** (Web Hosting Canada), sur le compte cPanel d'afskills.com
+(serveur `victoriaweb.whc.ca`, centre de données au Québec). Il est configuré **exactement comme le site final**
+(`APP_ENV=production`, aucun mode ni donnée « démo ») : le jour du go du client, on le transfère sur son domaine en
+ne changeant que ce qui dépend du domaine (§ 6).
 
 > Rien ici ne contient de secret. Les mots de passe vivent dans le `.env` **du serveur** et dans
 > `~/.config/lakazalor/` sur le poste (droits 600) — jamais dans Git, jamais dans la voûte.
@@ -11,60 +11,56 @@ cPanel qu'afskills.com (serveur `victoriaweb.whc.ca`, centre de données au Qué
 ## Comment ça marche
 
 ```
-poste (ou GitHub Actions)                                    serveur WHC (PHP 8.3 seulement)
-─────────────────────────                                    ────────────────────────────────
-git archive de main ─► composer --no-dev ─► npm run build ─► rsync sur SSH ─► ~/garage-demo/
-                                                                              ├─ .env           (jamais envoyé)
-                                                                              ├─ storage/       (jamais envoyé ni effacé)
-                                                                              └─ public/  ◄── racine de test.afskills.com
-                                                             puis : copie de la base, artisan down, migrate, optimize, up
+poste (ou GitHub Actions)                                    serveur (PHP 8.3 seulement)
+─────────────────────────                                    ───────────────────────────
+git archive de main ─► composer --no-dev ─► npm run build ─► rsync sur SSH ─► ~/test.afskills.com/
+                                                                              ├─ .htaccess     (tout passe par public/)
+                                                                              ├─ .env          (jamais envoyé)
+                                                                              ├─ storage/      (jamais envoyé ni effacé)
+                                                                              └─ public/
+                                                             puis : copie de la base, maintenance, migrate, optimize
 ```
 
 - `deploy/deployer.sh` — déploie la version **commise** de `main` (`--essai` pour voir sans rien changer,
-  `--semer` au premier déploiement seulement).
-- `deploy/env.demo.exemple` — modèle du `.env` du serveur.
-- `deploy/exporter-base-locale.sh` — option B : reprendre la base locale (voir plus bas).
+  `--premier` au tout premier déploiement).
+- `deploy/env.serveur.exemple` — modèle du `.env` du serveur ; les lignes « ← au transfert » sont les seules à changer.
+- `.htaccess` (racine du projet) — quand la racine du site pointe sur le dossier de l'application (comme le dossier
+  `test.afskills.com` de cPanel, ou `public_html` ailleurs), tout est servi depuis `public/` : le code, le `.env` et
+  `storage/` ne sont jamais accessibles. Sans effet si la racine pointe déjà sur `public/`.
 - `.github/workflows/tests.yml` — tests et style à chaque envoi et chaque demande de fusion.
-- `.github/workflows/deployer-demo.yml` — déploiement depuis GitHub, **au bouton seulement**.
+- `.github/workflows/deployer.yml` — déploiement depuis GitHub, **au bouton seulement**.
 
-## 1. Dans cPanel (WHC) — à faire une fois, par le titulaire du compte
+## 1. Dans cPanel (WHC) — une fois
+
+Le dossier `test.afskills.com` existe déjà (racine du sous-domaine, certificat HTTPS en place). Il faut :
 
 | # | Où dans cPanel | Quoi |
 |---|---|---|
-| 1 | **Accès SSH** → Gérer les clés SSH → Importer | coller la **clé publique** de déploiement fournie, puis **Autoriser**. Noter le nom d'utilisateur cPanel et le port SSH (souvent 22) |
-| 2 | **Domaines** → `test.afskills.com` → Gérer | **racine du document** : `garage-demo/public` (le reste de l'application reste hors du Web) |
-| 3 | **MultiPHP Manager** (ou « Sélectionner la version de PHP ») | **PHP 8.3** pour `test.afskills.com`. Extensions : `pdo_mysql`, `mbstring`, `intl`, `bcmath`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype`, `gd`, `sodium` |
-| 4 | **Bases de données MySQL** | créer la base `<compte>_garagedemo` et l'utilisateur `<compte>_garagedemo` (mot de passe fort), l'ajouter à la base avec **tous les privilèges** |
-| 5 | **Tâches cron** | chaque minute : `cd /home/<compte>/garage-demo && /opt/alt/php83/usr/bin/php artisan schedule:run >> /dev/null 2>&1` (chemin de PHP à confirmer, étape 2) |
-| 6 | **Délivrabilité des courriels** | vérifier que SPF et DKIM d'afskills.com sont « valides » (ils existent déjà) |
+| 1 | **Accès SSH** → Gérer les clés SSH → Importer | coller la **clé publique** de déploiement fournie, puis **Autoriser**. Donner le nom d'utilisateur cPanel et le port SSH |
+| 2 | **Bases de données MySQL** | créer la base `<compte>_garagebosspam` et l'utilisateur du même nom (mot de passe fort), avec **tous les privilèges** |
+| 3 | **MultiPHP Manager** (ou « Sélectionner la version de PHP ») | **PHP 8.3** pour `test.afskills.com` ; extensions : `pdo_mysql`, `mbstring`, `intl`, `bcmath`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype`, `gd`, `sodium` |
+| 4 | **Tâches cron** | chaque minute : `cd /home/<compte>/test.afskills.com && <PHP 8.3> artisan schedule:run >> /dev/null 2>&1` |
 
-## 2. Premier déploiement (avec l'accès SSH)
+Avec l'accès SSH, les points 2 à 4 peuvent aussi se faire en ligne de commande (`uapi`, `crontab`) ; on les vérifie
+de toute façon à la première connexion.
 
-1. Réglages du poste, `~/.config/lakazalor/garage-demo.env` (600) : `SSH_HOTE`, `SSH_PORT`, `SSH_UTILISATEUR`,
-   `CHEMIN_APP=/home/<compte>/garage-demo`, `PHP_BIN`, `SSH_CLE` (voir l'en-tête de `deployer.sh`).
-2. Repérer PHP 8.3 sur le serveur : `ls /opt/alt/php83/usr/bin/php /opt/cpanel/ea-php83/root/usr/bin/php` →
-   `PHP_BIN` ; vérifier `"$PHP_BIN" -v` et `"$PHP_BIN" -m` (extensions ci-dessus).
-3. Créer le dossier : `mkdir -p ~/garage-demo`.
-4. Y créer le `.env` à partir de `deploy/env.demo.exemple` (base, mots de passe de la démo, boîte qui reçoit les
-   courriels, mot de passe commun), `chmod 600 .env`.
-5. `bash deploy/deployer.sh --essai`, puis `bash deploy/deployer.sh --semer` (la clé `APP_KEY` est créée sur le
-   serveur au premier passage, jamais transmise).
-6. Vérifier : `https://test.afskills.com` demande le mot de passe commun ; `/version.txt` donne le commit ;
-   connexion propriétaire, employé, client ; un courriel arrive dans la boîte de la démo, sujet « [Démo] … ».
+## 2. Premier déploiement
 
-## 3. La base de données : deux façons
+1. Réglages du poste, `~/.config/lakazalor/garage-bosspam-serveur.env` (600) : voir l'en-tête de `deployer.sh`.
+2. Première connexion : repérer PHP 8.3 (`ls /opt/alt/php83/usr/bin/php /opt/cpanel/ea-php83/root/usr/bin/php`),
+   vérifier les extensions (`-m`), **regarder le dossier** `test.afskills.com` (`ls -la`, `.htaccess` existant :
+   le bloc PHP de cPanel est repris automatiquement par le script).
+3. Créer `~/test.afskills.com/.env` depuis `deploy/env.serveur.exemple`, `chmod 600`.
+4. `bash deploy/deployer.sh --essai` (lire la liste), puis `bash deploy/deployer.sh --premier` : migrations (toutes
+   les tables, les 5 services de départ), compte du **propriétaire** depuis le `.env`, clé `APP_KEY` créée sur le
+   serveur (jamais transmise).
+5. Vérifier : identifiant et mot de passe communs demandés ; `/version.txt` donne le commit ; **rien hors de
+   `public/` n'est servi** (`/.env`, `/composer.json`, `/storage/logs/`, `/vendor/autoload.php` → 404) ;
+   connexion du propriétaire ; un courriel part et arrive (invitation d'un employé, code d'un client).
+6. Ensuite, les comptes d'essai (employé, clients) se créent **par l'application**, comme le fera le garage :
+   invitation d'un employé, fiche client et code d'activation.
 
-| | Option A — **recommandée** | Option B |
-|---|---|---|
-| Quoi | base neuve : migrations + **données de démonstration** (propriétaire, employé, clients, rendez-vous fictifs) | copie de la base **locale** et de ses photos |
-| Comment | `bash deploy/deployer.sh --semer` | `bash deploy/exporter-base-locale.sh`, importer `base.sql` dans la base vide, décompresser `photos.tar.gz` dans `storage/app`, puis `bash deploy/deployer.sh` |
-| Comptes | ceux du `.env` du serveur (nouveaux mots de passe) | ceux du poste, **mêmes mots de passe** (dont les comptes d'essai) |
-| Pour | démo propre, rejouable | retrouver exactement ce qu'on a testé en local |
-| Contre | il faut refaire les essais faits en local | emporte les restes des parcours de test (« Parcours Vérification »…) |
-
-Les deux ne contiennent **que des données fictives** (Loi 25).
-
-## 4. Les modifications ensuite (GitHub)
+## 3. Les modifications (GitHub)
 
 Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 
@@ -72,17 +68,33 @@ Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 2. Commits, puis `git push -u origin correctif/xyz` et une **demande de fusion** (pull request).
 3. GitHub lance **Tests** (MySQL 8, toute la suite, Pint). On ne fusionne que si c'est vert.
 4. Fusion dans `main`, puis déploiement : `bash deploy/deployer.sh` depuis le poste (sur `main` à jour), ou le
-   bouton **Actions → Déployer la démo → Run workflow** si les secrets GitHub sont réglés.
-5. Rien ne part sur la démo tout seul : chaque déploiement est un geste voulu.
+   bouton **Actions → Déployer → Run workflow** si les secrets GitHub sont réglés.
+5. Rien ne part sur le serveur tout seul : chaque déploiement est un geste voulu.
 
-## 5. Retour arrière
+## 4. Retour arrière
 
 - **Code** : `git revert <commit>` sur `main`, puis redéployer.
 - **Base** : chaque déploiement copie d'abord la base dans `storage/app/sauvegardes/avant-deploiement-*.sql`
   (les 10 dernières) ; la réimporter avec `mysql`.
 - Sauvegardes de cPanel (WHC) en plus.
 
-## 6. Ce qui reste à décider avant des données RÉELLES (étape 7b, chez le client)
+## 5. Données
 
-Politique de confidentialité validée par le garage, évaluation des facteurs relatifs à la vie privée selon
-l'hébergeur final, mandat écrit garage → AFskills, adresse postale du garage (rappels de vidange, LCAP).
+- Sur test.afskills.com : **aucune donnée réelle de client** tant que le mandat écrit garage → AFskills n'est pas
+  signé et la politique de confidentialité validée (Loi 25). Comptes et rendez-vous d'essai seulement.
+- Aucune donnée d'exemple n'est semée en production : le propriétaire seulement (les données fictives « Démo » du
+  poste restent sur le poste).
+
+## 6. Le jour du go du client : transfert sur son domaine
+
+1. Sur le nouvel hébergement : PHP 8.3, une base MySQL, l'accès SSH (clé de déploiement), le cron (§ 1).
+2. Nouveau fichier de réglages du poste (hôte, utilisateur, `CHEMIN_APP`, `URL_SITE`) ou nouveaux secrets GitHub.
+3. `.env` du nouveau serveur = celui de test.afskills.com, en changeant **seulement** les lignes « ← au transfert » :
+   `APP_URL`, la base (`DB_*`), l'envoi des courriels (`MAIL_MAILER`, `MAIL_FROM_ADDRESS` du domaine du client),
+   et **vider `ACCES_PRIVE_MOT_DE_PASSE`** pour ouvrir le site. Garder `APP_KEY` si on reprend la base (sinon les
+   codes d'activation chiffrés ne se liraient plus).
+4. `bash deploy/deployer.sh --premier` (base neuve) — ou, pour reprendre la base d'essai : `mysqldump` sur
+   test.afskills.com, import dans la nouvelle base, copie de `storage/app/private` (photos), puis
+   `bash deploy/deployer.sh`.
+5. Avant d'ouvrir aux vrais clients : politique de confidentialité validée par le garage, évaluation liée à
+   l'hébergement final, mandat écrit, adresse postale du garage (rappels de vidange, LCAP).
