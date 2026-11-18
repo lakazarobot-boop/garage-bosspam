@@ -17,5 +17,9 @@
             <p class="font-bold">Première visite ?</p>
             <p class="text-texte-2">Le garage vous a remis un code : <a href="{{ route('client.activer') }}" class="font-semibold text-marque underline underline-offset-4">activez votre compte</a>.</p>
         </div>
+
+        <p class="text-center text-texte-2">
+            Vous travaillez au garage ? <a href="{{ route('garage.connexion') }}" class="font-semibold text-marque underline underline-offset-4">Connexion du garage</a>
+        </p>
     </x-carte-formulaire>
 </x-layouts.public>

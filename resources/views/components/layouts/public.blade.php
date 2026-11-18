@@ -16,12 +16,21 @@
     <header class="sticky top-0 z-40 border-b border-separateur bg-carte/95 backdrop-blur">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ route('accueil') }}" class="flex shrink-0 items-center gap-3 rounded-xl" aria-label="{{ reglage('garage.nom') }}, retour à l'accueil">
-                <x-logo taille="h-10 sm:h-12" />
+                {{-- Un peu plus petit sous 360 px : les deux portes tiennent sur la ligne, sans défilement de côté. --}}
+                <x-logo taille="h-9 min-[360px]:h-10 sm:h-12" />
             </a>
-            <nav aria-label="Navigation principale" class="flex items-center gap-1 sm:gap-3">
-                <a href="{{ route('client.connexion') }}" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold whitespace-nowrap text-marque hover:bg-pastille">
-                    <x-icone nom="log-in" />
-                    <span>Mon espace</span>
+            {{-- Deux portes (2026-11-18) : les clients ET l'équipe du garage. Libellés courts sur téléphone ;
+                 le nom accessible garde le libellé complet, qui contient le texte visible. --}}
+            <nav aria-label="Navigation principale" class="flex items-center gap-1 sm:gap-2">
+                <a href="{{ route('client.connexion') }}" aria-label="Espace client" class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-semibold whitespace-nowrap text-marque hover:bg-pastille sm:gap-2 sm:px-3">
+                    <x-icone nom="user-round" />
+                    <span class="sm:hidden">Client</span>
+                    <span class="hidden sm:inline">Espace client</span>
+                </a>
+                <a href="{{ route('garage.connexion') }}" aria-label="Espace garage" class="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 font-semibold whitespace-nowrap text-marque hover:bg-pastille sm:gap-2 sm:px-3">
+                    <x-icone nom="wrench" />
+                    <span class="sm:hidden">Garage</span>
+                    <span class="hidden sm:inline">Espace garage</span>
                 </a>
                 {{-- Masqué sur téléphone : le bandeau a déjà ce bouton juste en dessous --}}
                 <div class="hidden sm:block">
@@ -47,14 +56,16 @@
                     <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('accueil') }}">Accueil</a></li>
                     <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('demande') }}">Prendre rendez-vous</a></li>
                     <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('client.activer') }}">J'ai reçu mon code</a></li>
-                    <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('client.connexion') }}">Mon espace</a></li>
+                    <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('client.connexion') }}">Espace client</a></li>
+                    <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('garage.connexion') }}">Espace garage</a></li>
                     <li><a class="text-pied-lien underline-offset-4 hover:underline" href="{{ route('confidentialite') }}">Politique de confidentialité</a></li>
                 </ul>
             </nav>
             <div class="space-y-2">
                 <p class="font-bold text-white">Nous joindre</p>
                 <p><a class="inline-flex items-center gap-2 text-pied-lien underline-offset-4 hover:underline" href="tel:{{ reglage('garage.telephone_lien') }}"><x-icone nom="phone" class="size-4" />{{ reglage('garage.telephone') }}</a></p>
-                <p><a class="inline-flex items-center gap-2 text-pied-lien underline-offset-4 hover:underline" href="mailto:{{ reglage('garage.courriel') }}"><x-icone nom="mail" class="size-4" />{{ reglage('garage.courriel') }}</a></p>
+                {{-- Une longue adresse se coupe au lieu de déborder de la colonne (tablette, 3 colonnes). --}}
+                <p><a class="inline-flex max-w-full items-center gap-2 text-pied-lien underline-offset-4 [overflow-wrap:anywhere] hover:underline" href="mailto:{{ reglage('garage.courriel') }}"><x-icone nom="mail" class="size-4 shrink-0" /><span class="min-w-0">{{ reglage('garage.courriel') }}</span></a></p>
                 <p class="inline-flex items-center gap-2"><x-icone nom="map-pin" class="size-4" />Service mobile — {{ reglage('garage.zone') }}</p>
             </div>
         </div>

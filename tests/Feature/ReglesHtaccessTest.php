@@ -30,6 +30,8 @@ class ReglesHtaccessTest extends TestCase
         $this->assertStringContainsString('DirectorySlash Off', $racine);
         $this->assertStringContainsString('RewriteOptions AllowNoSlash', $racine);
         $this->assertStringContainsString('RewriteRule ^(?!public(?:/|$)). public/index.php [L]', $racine);
+        // « /images », « /build » (dossiers de public/) : à l'application, sinon LiteSpeed affiche « /public/images/ ».
+        $this->assertStringContainsString("RewriteCond %{DOCUMENT_ROOT}/public/\$1 -d\n    RewriteRule ^(.+?)/?\$ public/index.php [L]", $racine);
     }
 
     /**

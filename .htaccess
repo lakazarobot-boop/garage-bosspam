@@ -17,6 +17,10 @@
     # Un dossier de l'application demandé par son nom (« /storage », « /vendor ») : droit à l'application, qui répond 404.
     RewriteCond %{REQUEST_FILENAME} -d
     RewriteRule ^(?!public(?:/|$)). public/index.php [L]
+    # Un dossier de public/ demandé par son nom (« /images », « /build ») : à l'application aussi (404), au lieu de
+    # laisser LiteSpeed ajouter lui-même « / » à l'adresse réécrite (« /public/images/ », puis 403).
+    RewriteCond %{DOCUMENT_ROOT}/public/$1 -d
+    RewriteRule ^(.+?)/?$ public/index.php [L]
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
