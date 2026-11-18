@@ -27,7 +27,13 @@ return [
     'politique_date' => '2026-11-17',
 
     /*
-    | Site privé pendant les essais (App\Http\Middleware\AccesPrive) : vide en local et sur le domaine du client.
+    | Référencement (App\Http\Middleware\AccesPrive) : faux = « noindex » sur chaque page (site d'essai, poste).
+    | Vrai seulement sur le domaine du client, le jour du transfert.
+    */
+    'indexable' => (bool) env('SITE_INDEXABLE', false),
+
+    /*
+    | Accès privé facultatif (identifiant et mot de passe communs devant tout le site) : vide = site ouvert.
     */
     'acces_prive' => [
         'utilisateur' => env('ACCES_PRIVE_UTILISATEUR', 'garage'),

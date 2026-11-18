@@ -10,16 +10,35 @@ use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 /**
- * Site privé pendant les essais (test.afskills.com) : identifiant et mot de passe communs, « noindex » ; rien d'autre
- * ne change par rapport au site final (aucun mode « démo »). Et l'œil des champs de mot de passe (2026-11-18).
+ * Site d'essai (test.afskills.com) : ouvert à tous mais jamais référencé tant que SITE_INDEXABLE est faux ; accès
+ * privé facultatif (identifiant et mot de passe communs) ; rien d'autre ne change par rapport au site final (aucun
+ * mode « démo »). Et l'œil des champs de mot de passe (2026-11-18).
  */
 class AccesPriveEtMotDePasseTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_sans_reglage_le_site_est_ouvert(): void
+    public function test_sans_reglage_le_site_est_ouvert_mais_jamais_reference(): void
     {
+        config(['garage.indexable' => false, 'garage.acces_prive.mot_de_passe' => null]);
+
+        $this->get('/')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->get('/connexion')->assertOk()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+        $this->get('/page-inconnue')->assertNotFound()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+
+    public function test_au_transfert_le_site_du_client_est_reference(): void
+    {
+        config(['garage.indexable' => true, 'garage.acces_prive.mot_de_passe' => null]);
+
         $this->get('/')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+    }
+
+    public function test_l_acces_prive_reste_jamais_reference_meme_si_indexable(): void
+    {
+        config(['garage.indexable' => true, 'garage.acces_prive.mot_de_passe' => 'porte-commune-123']);
+
+        $this->get('/')->assertUnauthorized()->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
     }
 
     public function test_site_prive_identifiant_et_mot_de_passe_communs_jamais_indexe(): void

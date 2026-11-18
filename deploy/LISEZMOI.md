@@ -3,7 +3,8 @@
 Le site d'essai est **test.afskills.com**, chez **WHC** (Web Hosting Canada), sur le compte cPanel d'afskills.com
 (serveur `victoriaweb.whc.ca`, centre de données au Québec). Il est configuré **exactement comme le site final**
 (`APP_ENV=production`, aucun mode ni donnée « démo ») : le jour du go du client, on le transfère sur son domaine en
-ne changeant que ce qui dépend du domaine (§ 6).
+ne changeant que ce qui dépend du domaine (§ 6). Depuis le 18/11, il est **ouvert à tous** dès qu'on a le lien, mais
+**jamais référencé** par Google (`SITE_INDEXABLE=false` : « noindex » sur chaque page).
 
 > Rien ici ne contient de secret. Les mots de passe vivent dans le `.env` **du serveur** et dans
 > `~/.config/lakazalor/` sur le poste (droits 600) — jamais dans Git, jamais dans la voûte.
@@ -57,7 +58,7 @@ de toute façon à la première connexion.
 4. `bash deploy/deployer.sh --essai` (lire la liste), puis `bash deploy/deployer.sh --premier` : migrations (toutes
    les tables, les 5 services de départ), compte du **propriétaire** depuis le `.env`, clé `APP_KEY` créée sur le
    serveur (jamais transmise).
-5. Vérifier : identifiant et mot de passe communs demandés ; `/version.txt` donne le commit ; **rien hors de
+5. Vérifier : en-tête `X-Robots-Tag: noindex` sur les pages (et l'identifiant commun demandé si l'accès privé est réglé) ; `/version.txt` donne le commit ; **rien hors de
    `public/` n'est servi** (`/.env`, `/composer.json`, `/storage/logs/`, `/vendor/autoload.php` → 404) ;
    connexion du propriétaire ; un courriel part et arrive (invitation d'un employé, code d'un client).
 6. Ensuite, les comptes d'essai (employé, clients) se créent **par l'application**, comme le fera le garage :
@@ -84,7 +85,9 @@ Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 ## 5. Données
 
 - Sur test.afskills.com : **aucune donnée réelle de client** tant que le mandat écrit garage → AFskills n'est pas
-  signé et la politique de confidentialité validée (Loi 25). Comptes et rendez-vous d'essai seulement.
+  signé et la politique de confidentialité validée (Loi 25). Comptes et rendez-vous d'essai seulement. Le site étant
+  ouvert, le formulaire de demande public marche pour quiconque a le lien : ne pas diffuser le lien hors des essais.
+- Les comptes d'essai créés ici partent avec la base si on la reprend au transfert (§ 6, point 4) ; sinon base neuve.
 - Aucune donnée d'exemple n'est semée en production : le propriétaire seulement (les données fictives « Démo » du
   poste restent sur le poste).
 
@@ -94,7 +97,7 @@ Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 2. Nouveau fichier de réglages du poste (hôte, utilisateur, `CHEMIN_APP`, `URL_SITE`) ou nouveaux secrets GitHub.
 3. `.env` du nouveau serveur = celui de test.afskills.com, en changeant **seulement** les lignes « ← au transfert » :
    `APP_URL`, la base (`DB_*`), l'envoi des courriels (`MAIL_MAILER`, `MAIL_FROM_ADDRESS` du domaine du client),
-   et **vider `ACCES_PRIVE_MOT_DE_PASSE`** pour ouvrir le site. Garder `APP_KEY` si on reprend la base (sinon les
+   et **`SITE_INDEXABLE=true`** pour que Google référence le site (vider aussi `ACCES_PRIVE_MOT_DE_PASSE` s'il a été réglé). Garder `APP_KEY` si on reprend la base (sinon les
    codes d'activation chiffrés ne se liraient plus).
 4. `bash deploy/deployer.sh --premier` (base neuve) — ou, pour reprendre la base d'essai : `mysqldump` sur
    test.afskills.com, import dans la nouvelle base, copie de `storage/app/private` (photos), puis

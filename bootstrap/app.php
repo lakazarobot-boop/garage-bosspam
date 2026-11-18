@@ -19,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // sinon un en-tête Host forgé fabriquerait des liens vers le site d'un attaquant (revue Pat, 2026-11-16).
         $middleware->trustHosts();
 
-        // Site privé pendant les essais : identifiant et mot de passe communs, « noindex », si ACCES_PRIVE_MOT_DE_PASSE est réglé.
+        // Site d'essai : « noindex » tant que SITE_INDEXABLE est faux ; accès privé si ACCES_PRIVE_MOT_DE_PASSE est réglé.
         $middleware->prepend(AccesPrive::class);
 
         $middleware->alias([
