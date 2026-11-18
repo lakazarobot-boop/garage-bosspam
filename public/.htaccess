@@ -13,10 +13,19 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
+    # « /public/… » dans l'adresse (tapé, ou gardé par un navigateur d'une ancienne redirection) : la même page sans
+    # /public/. Ici et pas dans le .htaccess de la racine : une adresse qui tombe dans public/ ne lit que ce fichier.
+    # Lu dans la requête d'origine (THE_REQUEST) : la réécriture interne de la racine vers public/ n'est pas touchée.
+    RewriteCond %{THE_REQUEST} ^[A-Z]+\s/public(?:/+([^/\\?\s][^?\s]*)?)?[?\s] [NC]
+    RewriteRule ^ /%1 [L,R=301,NE]
+
+    # Barre oblique finale (« /connexion/ » → « /connexion ») si ce n'est pas un dossier. Le chemin est lu dans la
+    # requête d'origine (THE_REQUEST), pas dans REQUEST_URI : derrière la réécriture du .htaccess de la racine vers
+    # public/, LiteSpeed (WHC) donne « /public/connexion/ » et la redirection affichait /public/ (2026-11-18).
+    # Jamais vers un autre site : le chemin ne peut pas commencer par « // » ni « /\ ». La requête (?…) suit.
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    RewriteCond %{THE_REQUEST} ^[A-Z]+\s(/[^/\\?\s][^?\s]*?)/+(\?\S*)?\s
+    RewriteRule ^ %1 [L,R=301,NE]
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d

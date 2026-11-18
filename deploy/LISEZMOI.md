@@ -28,6 +28,8 @@ git archive de main ─► composer --no-dev ─► npm run build ─► rsync s
 - `.htaccess` (racine du projet) — quand la racine du site pointe sur le dossier de l'application (comme le dossier
   `test.afskills.com` de cPanel, ou `public_html` ailleurs), tout est servi depuis `public/` : le code, le `.env` et
   `storage/` ne sont jamais accessibles. Sans effet si la racine pointe déjà sur `public/`.
+  Les adresses en « / » final (`/connexion/`) redirigent vers la même sans « / », jamais vers `/public/…` : règles
+  lues dans la requête d'origine (`THE_REQUEST`), `DirectorySlash Off` (test `ReglesHtaccessTest`, 2026-11-18).
 - `.github/workflows/tests.yml` — tests et style à chaque envoi et chaque demande de fusion.
 - `.github/workflows/deployer.yml` — déploiement depuis GitHub, **au bouton seulement**.
 
@@ -60,7 +62,7 @@ de toute façon à la première connexion.
    serveur (jamais transmise).
 5. Vérifier : en-tête `X-Robots-Tag: noindex` sur les pages (et l'identifiant commun demandé si l'accès privé est réglé) ; `/version.txt` donne le commit ; **rien hors de
    `public/` n'est servi** (`/.env`, `/composer.json`, `/storage/logs/`, `/vendor/autoload.php` → 404) ;
-   connexion du propriétaire ; un courriel part et arrive (invitation d'un employé, code d'un client).
+   `/connexion/` → `/connexion` (jamais `/public/`) ; connexion du propriétaire ; un courriel part et arrive (invitation d'un employé, code d'un client).
 6. Ensuite, les comptes d'essai (employé, clients) se créent **par l'application**, comme le fera le garage :
    invitation d'un employé, fiche client et code d'activation.
 

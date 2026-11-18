@@ -1,10 +1,22 @@
 # Quand la racine du site pointe sur CE dossier (hébergement où on ne peut pas la changer, ex. le dossier
 # « test.afskills.com » de cPanel, ou « public_html »), tout est servi depuis public/ : le code, le .env et
 # storage/ ne sont jamais accessibles. Sans effet quand la racine pointe déjà sur public/.
+# Le serveur n'ajoute plus lui-même de « / » final aux dossiers (« /storage » → « /storage/ ») : c'est public/.htaccess
+# qui décide des barres obliques (il les retire). Sans ça : boucle de redirections sur les noms de dossiers, et
+# « /public/… » qui apparaissait dans l'adresse (2026-11-18).
+<IfModule mod_dir.c>
+    DirectorySlash Off
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    # Avec DirectorySlash Off, Apache n'applique les règles à un dossier demandé sans « / » qu'avec cette option.
+    RewriteOptions AllowNoSlash
     # Validation des certificats HTTPS (Let's Encrypt, cPanel) : laissée telle quelle.
     RewriteRule ^\.well-known/ - [L]
+    # Un dossier de l'application demandé par son nom (« /storage », « /vendor ») : droit à l'application, qui répond 404.
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^(?!public(?:/|$)). public/index.php [L]
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
