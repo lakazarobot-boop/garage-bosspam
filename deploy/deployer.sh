@@ -67,6 +67,11 @@ for HT in .htaccess public/.htaccess; do
     fi
 done
 
+# 3c. rsync donne au dossier du site les droits du dossier temporaire (700 : fermé au serveur Web, tout le site en 404
+#     — vu le 18/11 sur WHC). On garde ceux que l'hébergeur a mis (750, groupe nobody, chez cPanel).
+MODE_SITE="$($SSH_CMD "$DISTANT" "stat -c %a '$CHEMIN_APP'")"
+chmod "$MODE_SITE" "$TMP"
+
 # 4. Envoyer (rsync --delete : le serveur reçoit exactement la version, sauf les exclusions).
 RSYNC_OPTS=(-az --delete --exclude-from=deploy/rsync-exclusions.txt -e "$SSH_CMD")
 if [ "$ESSAI" = 1 ]; then
