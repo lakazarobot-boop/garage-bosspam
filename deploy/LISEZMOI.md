@@ -74,8 +74,16 @@ Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 2. Commits, puis `git push -u origin correctif/xyz` et une **demande de fusion** (pull request).
 3. GitHub lance **Tests** (MySQL 8, toute la suite, Pint). On ne fusionne que si c'est vert.
 4. Fusion dans `main`, puis déploiement : `bash deploy/deployer.sh` depuis le poste (sur `main` à jour), ou le
-   bouton **Actions → Déployer → Run workflow** si les secrets GitHub sont réglés.
+   bouton **Actions → Déployer → Run workflow** (branche `main`) : cocher « Essai » pour voir d'abord ce qui serait
+   envoyé sans rien changer, puis relancer sans la case pour déployer.
 5. Rien ne part sur le serveur tout seul : chaque déploiement est un geste voulu.
+
+**Le bouton de GitHub (réglé le 2026-11-18).** Environnement `serveur` (Settings → Environments), limité à `main`,
+avec 8 secrets : `SSH_HOTE`, `SSH_PORT`, `SSH_UTILISATEUR`, `CHEMIN_APP`, `PHP_BIN`, `URL_SITE`, `SSH_KNOWN_HOSTS`
+(empreintes du serveur, vérifiées contre celles du poste) et `SSH_CLE` : une clé **propre à GitHub** (commentaire
+« github-actions garage-bosspam deploiement »), autorisée dans `~/.ssh/authorized_keys` du compte du serveur, qui
+n'existe nulle part ailleurs (effacée du poste après l'envoi). La retirer : supprimer sa ligne dans
+`authorized_keys` (ou cPanel → Accès SSH) ; la remplacer : nouvelle clé, nouvelle ligne, nouveau secret `SSH_CLE`.
 
 ## 4. Retour arrière
 
@@ -96,7 +104,8 @@ Dépôt **privé** `lakazarobot-boop/garage-bosspam`.
 ## 6. Le jour du go du client : transfert sur son domaine
 
 1. Sur le nouvel hébergement : PHP 8.3, une base MySQL, l'accès SSH (clé de déploiement), le cron (§ 1).
-2. Nouveau fichier de réglages du poste (hôte, utilisateur, `CHEMIN_APP`, `URL_SITE`) ou nouveaux secrets GitHub.
+2. Nouveau fichier de réglages du poste (hôte, utilisateur, `CHEMIN_APP`, `URL_SITE`) et nouveaux secrets de
+   l'environnement GitHub `serveur` (dont une clé SSH autorisée chez le nouvel hébergeur et ses empreintes).
 3. `.env` du nouveau serveur = celui de test.afskills.com, en changeant **seulement** les lignes « ← au transfert » :
    `APP_URL`, la base (`DB_*`), l'envoi des courriels (`MAIL_MAILER`, `MAIL_FROM_ADDRESS` du domaine du client),
    et **`SITE_INDEXABLE=true`** pour que Google référence le site (vider aussi `ACCES_PRIVE_MOT_DE_PASSE` s'il a été réglé). Garder `APP_KEY` si on reprend la base (sinon les

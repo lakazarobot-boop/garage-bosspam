@@ -1,15 +1,21 @@
 # Déployer sur le serveur depuis GitHub : JAMAIS automatique, seulement par le bouton « Run workflow » (onglet
 # Actions), sur main. Même script qu'en local (deploy/deployer.sh). Le jour du go du client : changer les secrets.
 #
-# Secrets à créer dans le dépôt (Settings → Secrets and variables → Actions), aucun dans le code :
+# Secrets de l'environnement « serveur » (Settings → Environments → serveur ; branche main seulement), aucun dans le
+# code — réglés le 2026-11-18 :
 #   SSH_HOTE, SSH_PORT, SSH_UTILISATEUR, CHEMIN_APP, PHP_BIN, URL_SITE,
-#   SSH_CLE (clé privée de déploiement), SSH_KNOWN_HOSTS (ligne « known_hosts » vérifiée du serveur).
+#   SSH_CLE (clé privée PROPRE à GitHub, autorisée sur le compte du serveur ; elle n'existe nulle part ailleurs),
+#   SSH_KNOWN_HOSTS (empreintes du serveur, vérifiées contre celles déjà approuvées sur le poste).
 # À n'utiliser que si l'hébergeur accepte les connexions SSH venant de GitHub (sinon : déployer depuis le poste).
 name: Déployer
 
 on:
   workflow_dispatch:
     inputs:
+      essai:
+        description: "Essai : montrer ce qui serait envoyé, sans rien changer sur le serveur"
+        type: boolean
+        default: false
       premier:
         description: "Premier déploiement : créer aussi le compte du propriétaire"
         type: boolean
@@ -62,4 +68,4 @@ jobs:
           } > ~/.config/lakazalor/garage-bosspam-serveur.env
 
       - name: Déployer
-        run: bash deploy/deployer.sh ${{ inputs.premier && '--premier' || '' }}
+        run: bash deploy/deployer.sh ${{ inputs.essai && '--essai' || '' }} ${{ inputs.premier && '--premier' || '' }}
