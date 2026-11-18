@@ -32,14 +32,17 @@ git archive de main ─► composer --no-dev ─► npm run build ─► rsync s
 
 ## 1. Dans cPanel (WHC) — une fois
 
-Le dossier `test.afskills.com` existe déjà (racine du sous-domaine, certificat HTTPS en place). Il faut :
+Le dossier `test.afskills.com` existe déjà (racine du sous-domaine, certificat HTTPS en place). Constaté le 18/11 :
+SSH de WHC sur le **port 27** ; la clé s'autorise pour le **compte cPanel principal** (« Utilisateur actuel » dans
+cPanel), pas pour un sous-compte du Gestionnaire d'utilisateurs ; base **MariaDB 10.11** ; PHP 8.3 de cPanel
+(`ea-php83`) a toutes les extensions, `alt-php83` non. Il faut :
 
 | # | Où dans cPanel | Quoi |
 |---|---|---|
 | 1 | **Accès SSH** → Gérer les clés SSH → Importer | coller la **clé publique** de déploiement fournie, puis **Autoriser**. Donner le nom d'utilisateur cPanel et le port SSH |
 | 2 | **Bases de données MySQL** | créer la base `<compte>_garagebosspam` et l'utilisateur du même nom (mot de passe fort), avec **tous les privilèges** |
 | 3 | **MultiPHP Manager** (ou « Sélectionner la version de PHP ») | **PHP 8.3** pour `test.afskills.com` ; extensions : `pdo_mysql`, `mbstring`, `intl`, `bcmath`, `fileinfo`, `openssl`, `tokenizer`, `xml`, `ctype`, `gd`, `sodium` |
-| 4 | **Tâches cron** | chaque minute : `cd /home/<compte>/test.afskills.com && <PHP 8.3> artisan schedule:run >> /dev/null 2>&1` |
+| 4 | **Tâches cron** | chaque minute : `cd /home/<compte>/test.afskills.com && /opt/cpanel/ea-php83/root/usr/bin/php artisan schedule:run >> /dev/null 2>&1` |
 
 Avec l'accès SSH, les points 2 à 4 peuvent aussi se faire en ligne de commande (`uapi`, `crontab`) ; on les vérifie
 de toute façon à la première connexion.

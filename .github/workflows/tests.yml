@@ -1,4 +1,5 @@
-# Chaque envoi sur main et chaque demande de fusion (pull request) : la suite de tests sur MySQL 8, et le style (Pint).
+# Chaque envoi sur main et chaque demande de fusion (pull request) : la suite de tests sur MySQL 8 et sur MariaDB
+# 10.11 (celle du serveur), et le style (Pint).
 # Une modification n'est fusionnée dans main que si ce contrôle est vert.
 name: Tests
 
@@ -12,18 +13,31 @@ permissions:
 
 jobs:
   tests:
+    name: Tests (${{ matrix.base }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # MySQL 8 (le poste) et MariaDB 10.11 (le serveur de WHC) : l'application doit marcher sur les deux.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - base: mysql:8.0
+            sante: mysqladmin ping -h 127.0.0.1 -proot
+          - base: mariadb:10.11
+            sante: healthcheck.sh --connect --innodb_initialized
+
     services:
       mysql:
-        image: mysql:8.0
+        image: ${{ matrix.base }}
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: garage_bosspam_test
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: garage_bosspam_test
         ports: ['3306:3306']
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-cmd="${{ matrix.sante }}"
           --health-interval=10s --health-timeout=5s --health-retries=10
 
     env:
