@@ -10,7 +10,7 @@
 </head>
 <body class="flex min-h-screen items-center justify-center bg-fond px-4 py-12">
     <main class="w-full max-w-lg space-y-6 rounded-3xl border border-separateur bg-carte p-8 text-center shadow-levee">
-        <x-logo taille="h-12" class="mx-auto" />
+        <x-logo taille="h-14" />
         <p class="text-sm font-bold tracking-wide text-texte-3 uppercase">Erreur {{ $code }}</p>
         <h1 class="text-3xl font-extrabold">{{ $titre }}</h1>
         <p class="text-lg text-texte-2">{{ $texte }}</p>
