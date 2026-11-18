@@ -70,7 +70,10 @@ done
 # 4. Envoyer (rsync --delete : le serveur reçoit exactement la version, sauf les exclusions).
 RSYNC_OPTS=(-az --delete --exclude-from=deploy/rsync-exclusions.txt -e "$SSH_CMD")
 if [ "$ESSAI" = 1 ]; then
-    rsync "${RSYNC_OPTS[@]}" --dry-run --itemize-changes "$TMP/" "$DISTANT:$CHEMIN_APP/" | head -200
+    LISTE="$(mktemp)"
+    rsync "${RSYNC_OPTS[@]}" --dry-run --itemize-changes "$TMP/" "$DISTANT:$CHEMIN_APP/" > "$LISTE"
+    echo "$(wc -l < "$LISTE") changement(s), dont $(grep -c '^\*deleting' "$LISTE" || true) suppression(s) :"
+    head -200 "$LISTE"; rm -f "$LISTE"
     echo "Essai seulement : rien n'a été envoyé (version $VERSION)."
     exit 0
 fi
