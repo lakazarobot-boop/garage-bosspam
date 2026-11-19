@@ -7,6 +7,7 @@
     <title>{{ $titre ? $titre.' — ' : '' }}{{ reglage('garage.nom') }}</title>
     <meta name="description" content="{{ $description ?: 'Mécanicien à domicile, '.reglage('garage.zone').' : entretien et réparation chez vous ou au travail. Prenez rendez-vous en ligne.' }}">
     <link rel="icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -47,7 +48,7 @@
     <footer class="bg-sombre text-pied-texte">
         <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-3">
             <div class="space-y-3">
-                <img src="{{ asset('images/logo-bosspam.webp') }}" alt="Boss PAM inc." class="h-14 w-auto rounded-lg" width="553" height="240">
+                <x-logo fond="sombre" taille="h-14" />
                 <p>Mécanique automobile à domicile, partout dans le {{ reglage('garage.zone') }}.</p>
             </div>
             <nav aria-label="Pied de page" class="space-y-2">
