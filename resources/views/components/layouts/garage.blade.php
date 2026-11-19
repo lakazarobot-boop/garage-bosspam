@@ -17,7 +17,7 @@
 
     {{-- Barre du haut sur téléphone --}}
     <header class="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-separateur bg-carte px-4 py-3 lg:hidden">
-        <a href="{{ route('garage.tableau-de-bord') }}" aria-label="Accueil du tableau de bord"><x-logo taille="h-8" /></a>
+        <a href="{{ route('garage.tableau-de-bord') }}" aria-label="Accueil du tableau de bord"><x-logo taille="h-10" /></a>
         <button type="button" class="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-marque hover:bg-pastille"
                 x-on:click="menuOuvert = true" aria-controls="menu-garage" x-bind:aria-expanded="menuOuvert.toString()">
             <x-icone nom="menu" /> Menu
@@ -33,7 +33,7 @@
                x-bind:class="{ 'translate-x-0': menuOuvert, '-translate-x-full': !menuOuvert }"
                x-on:keydown.escape.window="menuOuvert = false">
             <div class="flex items-center justify-between gap-3 border-b border-separateur px-5 py-4">
-                <a href="{{ route('garage.tableau-de-bord') }}" aria-label="Accueil du tableau de bord"><x-logo taille="h-9" /></a>
+                <a href="{{ route('garage.tableau-de-bord') }}" aria-label="Accueil du tableau de bord"><x-logo taille="h-11" /></a>
                 <button type="button" class="inline-flex size-11 items-center justify-center rounded-xl text-texte-2 hover:bg-section lg:hidden"
                         x-on:click="menuOuvert = false" aria-label="Fermer le menu">
                     <x-icone nom="x" />

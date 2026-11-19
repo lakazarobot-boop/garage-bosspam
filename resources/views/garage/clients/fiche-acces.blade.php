@@ -21,7 +21,7 @@
 
     <main class="mx-auto my-8 max-w-2xl space-y-8 bg-carte p-8 sm:rounded-3xl sm:shadow-levee print:my-0 print:p-0 print:shadow-none">
         <header class="flex items-center justify-between gap-4 border-b-2 border-texte pb-5">
-            <x-logo taille="h-14" />
+            <x-logo taille="h-16" />
             <p class="text-right leading-tight">
                 <span class="block font-bold">{{ reglage('garage.nom') }}</span>
                 <span class="block">{{ reglage('garage.telephone') }}</span>

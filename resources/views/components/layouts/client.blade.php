@@ -16,7 +16,7 @@
 
     <header class="sticky top-0 z-40 border-b border-separateur bg-carte">
         <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-            <a href="{{ route('client.espace') }}" aria-label="Mon espace, tableau de bord"><x-logo taille="h-9 sm:h-10" /></a>
+            <a href="{{ route('client.espace') }}" aria-label="Mon espace, tableau de bord"><x-logo taille="h-11 sm:h-12" /></a>
             <div class="flex items-center gap-1 sm:gap-3">
                 <p class="hidden font-semibold sm:block">{{ $client->first_name }}</p>
                 @php($nonLus = $client->unreadNotifications()->count())

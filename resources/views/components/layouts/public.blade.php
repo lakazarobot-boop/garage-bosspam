@@ -17,7 +17,7 @@
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
             <a href="{{ route('accueil') }}" class="flex shrink-0 items-center gap-3 rounded-xl" aria-label="{{ reglage('garage.nom') }}, retour à l'accueil">
                 {{-- Un peu plus petit sous 360 px : les deux portes tiennent sur la ligne, sans défilement de côté. --}}
-                <x-logo taille="h-9 min-[360px]:h-10 sm:h-12" />
+                <x-logo taille="h-10 min-[360px]:h-11 sm:h-14" />
             </a>
             {{-- Deux portes (2026-11-18) : les clients ET l'équipe du garage. Libellés courts sur téléphone ;
                  le nom accessible garde le libellé complet, qui contient le texte visible. --}}
